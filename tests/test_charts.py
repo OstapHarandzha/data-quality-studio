@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from datastudio import charts
+from datastudio import charts, cleaning
 from datastudio.charts import CATEGORY, NUMERIC, ChartSpec
 from datastudio.errors import ColumnError, RuleError
 
@@ -64,3 +64,11 @@ def test_saved_chart_files_have_the_right_format(tmp_path):
     figure = charts.build_chart(make_frame(), ChartSpec("correlation"))
     for fmt, magic in [("png", b"\x89PNG"), ("pdf", b"%PDF"), ("svg", b"<?xml")]:
         assert charts.save_figure(figure, tmp_path / f"corr.{fmt}").read_bytes().startswith(magic)
+
+
+
+def test_bar_chart_keeps_the_order_of_ranges():
+    frame = cleaning.bin_column(pd.DataFrame({"value": [float(v) for v in range(2, 13)]}), "value", [2.0, 9.0, 10.0, 12.0])
+    figure = charts.build_chart(frame, ChartSpec("bar", x="value_bin"))
+    labels = [label.get_text() for label in figure.axes[0].get_xticklabels()]
+    assert labels == ["2–9", "9–10", "10–12"]  # numeric order, not text order ("10–12" first)

@@ -24,6 +24,19 @@ pip install -r requirements.txt
 
 ## Uruchomienie – pipeline czyszczenia
 
+Zbiór referencyjny od prowadzącej (`california_housing_projekt2.csv`) nie jest w repozytorium –
+skopiuj go do katalogu projektu. Przykład dla tego zbioru (granice zakresów: wartości nie mogą być
+ujemne, współrzędne muszą leżeć w Kalifornii):
+
+```powershell
+python -m datastudio.pipeline california_housing_projekt2.csv --range MedInc:0: --range HouseAge:0:100 --range AveRooms:0: --range AveBedrms:0: --range Population:0: --range AveOccup:0: --range Latitude:32:42 --range Longitude:-125:-114 --range MedHouseVal:0: --bin HouseAge:5 --bin MedInc:4 --chart bar:HouseAge_bin:MedHouseVal --chart box:MedInc_bin:MedHouseVal --chart histogram:MedInc --chart scatter:MedInc:MedHouseVal --chart correlation --chart-formats png svg
+```
+
+Wynik: 20 840 → 20 640 rekordów (200 pełnych duplikatów), po 6 wpisów tekstowych zamienionych na brak
+w 4 kolumnach, po 10 wartości spoza zakresu w każdej kolumnie, wszystkie braki uzupełnione medianą.
+
+Przykład dla małego pliku testowego:
+
 ```powershell
 python -m datastudio.pipeline samples/housing_comma.csv --range housing_median_age:0:100 --outlier-columns median_income
 ```
@@ -46,17 +59,23 @@ python -m datastudio.pipeline samples/housing_comma.csv --range housing_median_a
 | `--outlier-columns K1 K2` | kolumny, w których outliery mają zostać obsłużone | brak |
 | `--outlier-action` | co zrobić z outlierem: `flag`, `clip`, `remove`, `missing` | `flag` |
 | `--iqr-factor` | współczynnik k w regule IQR | `1.5` |
+| `--bin KOLUMNA:N` | podział kolumny liczbowej na N przedziałów kwantylowych (nowa kolumna `KOLUMNA_bin`) | brak |
 | `--chart RODZAJ:X:Y` | wykres przed/po (można podać kilka; pusta oś = brak kolumny) | brak |
 | `--chart-formats` | formaty plików wykresów: `png`, `pdf`, `svg` | `png` |
 
 ## Reguły czyszczenia
 
-Kolejność kroków: duplikaty → reguły zakresu → braki → outliery.
+Kolejność kroków: duplikaty → tekst w kolumnach liczbowych → reguły zakresu → braki → outliery →
+przedziały.
 
 - **Wczytywanie:** separator (`,` `;` lub tabulator) jest wybierany po liczbie wystąpień w nagłówku;
   kodowanie UTF-8, a gdy się nie uda – Windows-1250. Wiersz z nadmiarowym polem przerywa wczytywanie
   z komunikatem; wiersz z brakującymi polami jest uzupełniany brakami.
 - **Duplikaty:** usuwane są tylko pełne duplikaty (zostaje pierwszy rekord).
+- **Tekst w kolumnie liczbowej:** kolumna, w której co najmniej 90% wypełnionych komórek to liczby,
+  jest liczbowa z błędnymi wpisami (np. `brak`, `?`, `--`, `error`). Takie wpisy są wartościami błędnymi:
+  pipeline zamienia je na braki (raport podaje kolumnę, liczbę i listę wpisów), a następny krok je uzupełnia.
+  Bez tego cała kolumna byłaby traktowana jako tekst i nie dałoby się do niej zastosować reguł ani wykresów.
 - **Zakres:** wartość poza zakresem jest błędem pojedynczej komórki, dlatego domyślnie staje się brakiem
   i jest uzupełniana w następnym kroku – reszta rekordu zostaje.
 - **Braki:** kolumny liczbowe są uzupełniane medianą (odporna na wartości skrajne), średnią albo
@@ -64,6 +83,13 @@ Kolejność kroków: duplikaty → reguły zakresu → braki → outliery.
 - **Outliery:** reguła IQR – wartość poniżej Q1 − k·IQR lub powyżej Q3 + k·IQR. Wartość odstająca nie
   musi być błędem, więc pipeline tylko je zlicza w raporcie. Zmiana następuje wyłącznie w kolumnach
   wskazanych w `--outlier-columns`, domyślnie przez oznaczenie w kolumnie `<kolumna>_outlier`.
+- **Przedziały:** `--bin KOLUMNA:N` dzieli kolumnę liczbową na N przedziałów kwantylowych (w każdym
+  podobna liczba rekordów; przy wielu powtórzonych wartościach przedziałów może być mniej). Wynik trafia do
+  nowej kolumny `KOLUMNA_bin` (np. `1–17`), kolumna źródłowa się nie zmienia. Dzięki temu wykres słupkowy
+  i pudełkowy działają też dla zbioru bez kolumn tekstowych.
+- **Wartości nietypowe, ale poprawne:** w zbiorze referencyjnym `MedHouseVal = 5.00001` i `HouseAge = 52`
+  to górne ograniczenia z oryginalnego spisu (wartości większe zapisano jako limit), a nie błędy – są
+  zostawiane bez zmian.
 - **Ślad zmian:** każda operacja zapisuje czas, parametry, liczbę rekordów przed i po oraz liczbę
   rekordów, których dotyczyła. Dane surowe nie są modyfikowane.
 
@@ -72,7 +98,8 @@ Kolejność kroków: duplikaty → reguły zakresu → braki → outliery.
 Każdy wykres powstaje z parametrów (rodzaj, kolumna X, kolumna Y) i przed narysowaniem jest
 sprawdzany. Kolumna **liczbowa** musi mieć typ liczbowy i co najmniej dwie różne wartości.
 **Kategoria** to kolumna tekstowa, logiczna albo całkowita z 2–20 różnymi wartościami (kolumna
-z liczbami ciągłymi nie jest traktowana jako kategorie). Kolumna stała, tekstowa w miejscu liczbowej,
+z liczbami ciągłymi nie jest traktowana jako kategorie – można ją najpierw podzielić na przedziały
+opcją `--bin`; przedziały są rysowane w kolejności liczbowej). Kolumna stała, tekstowa w miejscu liczbowej,
 brak wyboru albo ta sama kolumna na obu osiach blokują wykres z komunikatem i wskazówką.
 
 | Rodzaj | Oś X | Oś Y | Co pokazuje |

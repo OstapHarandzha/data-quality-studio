@@ -80,6 +80,30 @@ class DataSession:
             result, "Uzupełnienie braków", f"kolumna: {column}, strategia: {strategy}, wartość: {shown}", missing
         )
 
+    def invalid_numbers(self, column: str) -> list[str]:
+        """Distinct entries of `column` that are not numbers (detection only)."""
+        mask = cleaning.invalid_number_mask(self.current, column)
+        return sorted(set(map(str, self.current.loc[mask, column])))
+
+    def convert_to_numeric(self, column: str) -> int:
+        mask = cleaning.invalid_number_mask(self.current, column)
+        invalid = ", ".join(self.invalid_numbers(column)) or "brak"
+        result = cleaning.to_numeric(self.current, column)
+        return self._commit(
+            result, "Tekst w kolumnie liczbowej", f"kolumna: {column}, zamienione na brak: {invalid}", int(mask.sum())
+        )
+
+    def bin_column(self, column: str, bins: int) -> int:
+        edges = cleaning.quantile_edges(self.current, column, bins)
+        result = cleaning.bin_column(self.current, column, edges)
+        edges_text = ", ".join(f"{edge:g}" for edge in edges)
+        return self._commit(
+            result,
+            "Podział na przedziały",
+            f"kolumna: {column}, nowa kolumna: {column}_bin, granice: {edges_text}",
+            int(result[f"{column}_bin"].notna().sum()),
+        )
+
     def count_out_of_range(self, column: str, minimum: float | None, maximum: float | None) -> int:
         return int(cleaning.outside_mask(self.current, column, minimum, maximum).sum())
 

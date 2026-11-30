@@ -7,16 +7,27 @@ from the decision what to do with the detected rows.
 Outliers use the IQR rule: a value is an outlier when it lies below
 Q1 - k * IQR or above Q3 + k * IQR (k = 1.5 by default). Missing values are
 never reported as out of range or as outliers.
+
+Invalid values: a text column in which at least NUMERIC_SHARE of the filled cells
+are numbers is a numeric column with invalid entries (e.g. "brak", "?", "error").
+Converting it turns those entries into missing values; nothing else changes.
+
+Ranges: a numeric column can be grouped into quantile ranges (about the same
+number of records in each) stored in a new ordered category column <column>_bin,
+so that bar and box charts can use it. The source column is not changed.
 """
 
 import math
 
+import numpy as np
 import pandas as pd
 from pandas.api.types import is_bool_dtype, is_numeric_dtype
 
 from datastudio.errors import ColumnError, RuleError
 
 FILL_STRATEGIES = ("mean", "median", "mode")
+NUMERIC_SHARE = 0.9
+MIN_BINS, MAX_BINS = 2, 20
 
 
 def require_column(frame: pd.DataFrame, column: str) -> pd.Series:
@@ -133,4 +144,71 @@ def clip_column(frame: pd.DataFrame, column: str, lower: float | None, upper: fl
 def flag_rows(frame: pd.DataFrame, mask: pd.Series, flag_column: str) -> pd.DataFrame:
     result = frame.copy()
     result[flag_column] = mask
+    return result
+
+
+def _is_numeric(series: pd.Series) -> bool:
+    return is_numeric_dtype(series) and not is_bool_dtype(series)
+
+
+def invalid_number_mask(frame: pd.DataFrame, column: str) -> pd.Series:
+    """True for filled cells of `column` that cannot be read as numbers."""
+    series = require_column(frame, column)
+    if _is_numeric(series):
+        return pd.Series(False, index=frame.index)
+    return series.notna() & pd.to_numeric(series, errors="coerce").isna()
+
+
+def numeric_text_columns(frame: pd.DataFrame) -> list[str]:
+    """Text columns that hold numbers with a few invalid entries (see NUMERIC_SHARE)."""
+    found = []
+    for column in frame.columns:
+        filled = frame[column].dropna()
+        if _is_numeric(frame[column]) or filled.empty or isinstance(filled.dtype, pd.CategoricalDtype):
+            continue
+        if pd.to_numeric(filled, errors="coerce").notna().mean() >= NUMERIC_SHARE:
+            found.append(column)
+    return found
+
+
+def to_numeric(frame: pd.DataFrame, column: str) -> pd.DataFrame:
+    """Read `column` as numbers; entries that are not numbers become missing values."""
+    result = frame.copy()
+    result[column] = pd.to_numeric(require_column(frame, column), errors="coerce")
+    return result
+
+
+def quantile_edges(frame: pd.DataFrame, column: str, bins: int) -> list[float]:
+    """Edges of `bins` quantile ranges (fewer when many values repeat)."""
+    if not MIN_BINS <= bins <= MAX_BINS:
+        raise RuleError(
+            f"Liczba przedziałów musi być od {MIN_BINS} do {MAX_BINS} (podano {bins})", "Użyj np. 4 albo 5."
+        )
+    values = require_numeric(frame, column).dropna()
+    edges = sorted(set(values.quantile(np.linspace(0, 1, bins + 1)).tolist()))
+    if len(edges) < MIN_BINS + 1:
+        raise RuleError(
+            f"Kolumna {column} ma za mało różnych wartości, by podzielić ją na przedziały",
+            "Wybierz kolumnę liczbową o większej liczbie różnych wartości.",
+        )
+    return edges
+
+
+def _edge_labels(edges: list[float]) -> list[str]:
+    """Range labels such as "1–17"; more digits only when needed to keep them distinct."""
+    for digits in range(4, 12):
+        labels = [f"{low:.{digits}g}–{high:.{digits}g}" for low, high in zip(edges, edges[1:])]
+        if len(set(labels)) == len(labels):
+            return labels
+    return [f"{low!r}–{high!r}" for low, high in zip(edges, edges[1:])]
+
+
+def bin_column(frame: pd.DataFrame, column: str, edges: list[float]) -> pd.DataFrame:
+    """Add <column>_bin: the range of each value (values outside the edges stay missing)."""
+    values = require_numeric(frame, column)
+    codes = pd.cut(values, edges, include_lowest=True, labels=False)
+    result = frame.copy()
+    result[f"{column}_bin"] = pd.Categorical.from_codes(
+        codes.fillna(-1).astype(int), categories=_edge_labels(edges), ordered=True
+    )
     return result

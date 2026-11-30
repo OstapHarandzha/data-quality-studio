@@ -1,6 +1,8 @@
 import pandas as pd
 import pytest
 
+from datastudio import cleaning
+from datastudio.errors import RuleError
 from datastudio.session import DataSession
 
 
@@ -58,3 +60,32 @@ def test_reset_restores_raw_data():
     session.handle_out_of_range("age", 0, 100, "remove")
     session.reset()
     pd.testing.assert_frame_equal(session.current, make_session().raw)
+
+
+def test_text_in_numeric_column_becomes_missing_and_is_logged():
+    session = DataSession(pd.DataFrame({"x": ["1.5", "brak", "2", None, "?"] + ["3"] * 25, "city": ["A"] * 30}))
+    assert cleaning.numeric_text_columns(session.current) == ["x"]  # "city" is real text
+    assert session.invalid_numbers("x") == ["?", "brak"]
+    assert session.convert_to_numeric("x") == 2
+    assert session.current["x"].isna().sum() == 3
+    assert session.current["x"].iloc[0] == 1.5
+    assert "brak" in session.audit_log[-1].parameters
+    assert session.raw["x"].iloc[1] == "brak"  # raw data stays as loaded
+
+
+def test_numeric_column_is_grouped_into_ordered_ranges():
+    session = DataSession(pd.DataFrame({"age": [1.0, 5.0, 10.0, 20.0, 30.0, 40.0, 50.0, None]}))
+    assert session.bin_column("age", 2) == 7
+    ranges = session.current["age_bin"]
+    assert list(ranges.cat.categories) == ["1–20", "20–50"]
+    assert ranges.cat.ordered
+    assert list(ranges.iloc[:2]) == ["1–20", "1–20"]
+    assert pd.isna(ranges.iloc[-1])
+    pd.testing.assert_series_equal(session.current["age"], session.raw["age"])
+
+
+@pytest.mark.parametrize("bins", [1, 21], ids=["too_few", "too_many"])
+def test_wrong_number_of_ranges_is_rejected(bins):
+    session = DataSession(pd.DataFrame({"age": [1.0, 2.0, 3.0]}))
+    with pytest.raises(RuleError, match="przedziałów"):
+        session.bin_column("age", bins)

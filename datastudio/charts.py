@@ -5,7 +5,8 @@ rules both validate a request and tell a user interface which columns to offer:
 
 - numeric:  numeric column (not bool) with at least two different values,
 - category: text, bool or integer column with 2..MAX_CATEGORIES different values
-            (a float column is continuous and is not treated as categories).
+            (a float column is continuous and is not treated as categories;
+            group it into ranges with cleaning.bin_column first).
 
 A constant or non-numeric column is rejected with ColumnError before anything is
 drawn. Missing values are left out of a chart (only rows complete in the chosen
@@ -171,7 +172,12 @@ def _rotate_x_labels(ax: Axes, angle: int) -> None:
 
 
 def _categories(data: pd.DataFrame, column: str) -> list:
-    return sorted(data[column].unique(), key=str)
+    """Categories present in the data: in their own order for ranges (<column>_bin), else sorted."""
+    series = data[column]
+    if isinstance(series.dtype, pd.CategoricalDtype) and series.cat.ordered:
+        present = set(series.unique())
+        return [category for category in series.cat.categories if category in present]
+    return sorted(series.unique(), key=str)
 
 
 # --- chart types --------------------------------------------------------------------
