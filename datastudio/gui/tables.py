@@ -5,6 +5,8 @@ from tkinter import ttk
 
 import pandas as pd
 
+MAX_COLUMN_WIDTH = 520
+
 
 def format_value(value) -> str:
     if value is None or (not isinstance(value, str) and pd.isna(value)):
@@ -36,14 +38,16 @@ class DataTable(ttk.Frame):
         self.clear()
         if index_label is not None:
             frame = frame.rename_axis(index_label).reset_index()
+        shown = frame if limit is None else frame.head(limit)
+        cells = [[format_value(value) for value in row] for row in shown.itertuples(index=False)]
         headings = [str(column) for column in frame.columns]
         self.tree["columns"] = headings
-        for heading in headings:
+        for position, heading in enumerate(headings):
+            longest = max([len(heading), *(len(row[position]) for row in cells[:100])])
             self.tree.heading(heading, text=heading)
-            self.tree.column(heading, width=max(80, 9 * len(heading)), stretch=False, anchor="w")
-        shown = frame if limit is None else frame.head(limit)
-        for row in shown.itertuples(index=False):
-            self.tree.insert("", "end", values=[format_value(value) for value in row])
+            self.tree.column(heading, width=min(MAX_COLUMN_WIDTH, max(70, 8 * longest + 16)), stretch=False, anchor="w")
+        for row in cells:
+            self.tree.insert("", "end", values=row)
 
     def rows(self) -> list[tuple]:
         """Shown rows as text (used by tests)."""

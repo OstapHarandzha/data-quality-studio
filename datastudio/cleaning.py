@@ -159,16 +159,17 @@ def invalid_number_mask(frame: pd.DataFrame, column: str) -> pd.Series:
     return series.notna() & pd.to_numeric(series, errors="coerce").isna()
 
 
+def is_numeric_text(series: pd.Series) -> bool:
+    """A text column whose filled cells are mostly numbers (see NUMERIC_SHARE)."""
+    filled = series.dropna()
+    if _is_numeric(series) or filled.empty or isinstance(filled.dtype, pd.CategoricalDtype):
+        return False
+    return bool(pd.to_numeric(filled, errors="coerce").notna().mean() >= NUMERIC_SHARE)
+
+
 def numeric_text_columns(frame: pd.DataFrame) -> list[str]:
-    """Text columns that hold numbers with a few invalid entries (see NUMERIC_SHARE)."""
-    found = []
-    for column in frame.columns:
-        filled = frame[column].dropna()
-        if _is_numeric(frame[column]) or filled.empty or isinstance(filled.dtype, pd.CategoricalDtype):
-            continue
-        if pd.to_numeric(filled, errors="coerce").notna().mean() >= NUMERIC_SHARE:
-            found.append(column)
-    return found
+    """Text columns that hold numbers with a few invalid entries."""
+    return [column for column in frame.columns if is_numeric_text(frame[column])]
 
 
 def to_numeric(frame: pd.DataFrame, column: str) -> pd.DataFrame:

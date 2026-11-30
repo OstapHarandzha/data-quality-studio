@@ -105,6 +105,11 @@ def check_role(frame: pd.DataFrame, column: str, role: str) -> None:
         _require_variation(cleaning.require_numeric(frame, column), column)
         return
     series = cleaning.require_column(frame, column)
+    if cleaning.is_numeric_text(series):
+        raise ColumnError(
+            f"Kolumna {column} zawiera liczby zapisane jako tekst (z błędnymi wpisami), a nie kategorie",
+            "Najpierw zamień błędne wpisy na braki, a potem podziel kolumnę na przedziały.",
+        )
     if is_float_dtype(series):
         raise ColumnError(
             f"Kolumna {column} zawiera liczby ciągłe i nie nadaje się na kategorie",

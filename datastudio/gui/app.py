@@ -17,7 +17,9 @@ from typing import Protocol
 
 from datastudio import profile
 from datastudio.app_logging import LOGGER_NAME
-from datastudio.errors import DataStudioError
+from datastudio.errors import DataStudioError, RuleError
+from datastudio.gui.chart_panel import ChartPanel
+from datastudio.gui.cleaning_panel import CleaningPanel
 from datastudio.gui.tables import DataTable
 from datastudio.session import DataSession
 
@@ -57,26 +59,43 @@ class PreviewView(ttk.Frame):
         self.info["text"] = f"Pokazano {shown} z {len(frame)} rekordów, kolumny: {frame.shape[1]}."
 
 
+STATS_HEADINGS = {
+    "count": "liczba",
+    "mean": "średnia",
+    "std": "odch. std.",
+    "min": "min",
+    "25%": "Q1 (25%)",
+    "50%": "mediana",
+    "75%": "Q3 (75%)",
+    "max": "max",
+}
+PROFILE_HEADINGS = {"dtype": "typ", "missing": "braki", "missing_pct": "braki %", "unique": "unikalne"}
+
+
+def heading(master: tk.Misc, text: str) -> ttk.Label:
+    return ttk.Label(master, text=text, font=("TkDefaultFont", 9, "bold"))
+
+
 class ProfileView(ttk.Frame):
     """Size, column profile, descriptive statistics and detected problems of the current data."""
 
     def __init__(self, master: tk.Misc) -> None:
         super().__init__(master, padding=6)
+        self.columnconfigure(0, weight=1)
         self.summary = ttk.Label(self, text="Brak danych.")
-        self.summary.pack(anchor="w")
-        ttk.Label(self, text="Kolumny", font=("TkDefaultFont", 9, "bold")).pack(anchor="w", pady=(6, 0))
-        self.columns_table = DataTable(self, height=7)
-        self.columns_table.pack(fill="both", expand=True)
-        ttk.Label(self, text="Statystyki opisowe (kolumny liczbowe)", font=("TkDefaultFont", 9, "bold")).pack(
-            anchor="w", pady=(6, 0)
-        )
-        self.stats_table = DataTable(self, height=7)
-        self.stats_table.pack(fill="both", expand=True)
-        ttk.Label(self, text="Wykryte problemy (dane się nie zmieniają)", font=("TkDefaultFont", 9, "bold")).pack(
-            anchor="w", pady=(6, 0)
-        )
-        self.findings = tk.Listbox(self, height=6)
-        self.findings.pack(fill="both", expand=True)
+        self.summary.grid(row=0, column=0, sticky="w")
+        self.columns_table = DataTable(self, height=5)
+        self.stats_table = DataTable(self, height=5)
+        self.findings = tk.Listbox(self, height=4)
+        sections = [
+            ("Kolumny", self.columns_table),
+            ("Statystyki opisowe (kolumny liczbowe)", self.stats_table),
+            ("Wykryte problemy (dane się nie zmieniają)", self.findings),
+        ]
+        for index, (title, widget) in enumerate(sections):
+            heading(self, title).grid(row=1 + 2 * index, column=0, sticky="w", pady=(6, 0))
+            widget.grid(row=2 + 2 * index, column=0, sticky="nsew")
+            self.rowconfigure(2 + 2 * index, weight=1)
 
     def refresh(self, session: DataSession | None) -> None:
         self.findings.delete(0, "end")
@@ -92,11 +111,8 @@ class ProfileView(ttk.Frame):
             f"Rekordy: {stats['rows']}, kolumny: {stats['columns']}, pełne duplikaty: {stats['duplicates']}, "
             f"brakujące komórki: {stats['missing_cells']} ({100 * stats['missing_cells'] / cells:.2f}%)"
         )
-        columns = profile.column_profile(frame).rename(
-            columns={"dtype": "typ", "missing": "braki", "missing_pct": "braki %", "unique": "unikalne"}
-        )
-        self.columns_table.show(columns, index_label="kolumna")
-        self.stats_table.show(profile.describe_numeric(frame), index_label="kolumna")
+        self.columns_table.show(profile.column_profile(frame).rename(columns=PROFILE_HEADINGS), index_label="kolumna")
+        self.stats_table.show(profile.describe_numeric(frame).rename(columns=STATS_HEADINGS), index_label="kolumna")
         for line in profile.quality_findings(frame) or ["Nie wykryto problemów."]:
             self.findings.insert("end", line)
 
@@ -116,14 +132,20 @@ class DataStudioApp:
         toolbar = ttk.Frame(root, padding=(6, 6, 6, 0))
         toolbar.pack(fill="x")
         ttk.Button(toolbar, text="Otwórz CSV…", command=self.open_file).pack(side="left")
+        self.reset_button = ttk.Button(toolbar, text="Przywróć dane surowe", command=self.reset, state="disabled")
+        self.reset_button.pack(side="left", padx=6)
 
         self.notebook = ttk.Notebook(root)
         self.notebook.pack(fill="both", expand=True, padx=6, pady=6)
         self.preview = PreviewView(self.notebook)
         self.profile = ProfileView(self.notebook)
+        self.cleaning = CleaningPanel(self.notebook, self)
+        self.chart = ChartPanel(self.notebook, self)
         self.notebook.add(self.preview, text="Podgląd")
         self.notebook.add(self.profile, text="Profil")
-        self.views: list[View] = [self.preview, self.profile]
+        self.notebook.add(self.cleaning, text="Czyszczenie")
+        self.notebook.add(self.chart, text="Wykres")
+        self.views: list[View] = [self.preview, self.profile, self.cleaning, self.chart]
 
         ttk.Label(root, textvariable=self.status, relief="sunken", anchor="w", padding=(6, 2)).pack(fill="x")
 
@@ -163,12 +185,40 @@ class DataStudioApp:
 
         return self.run_action(action)
 
+    def require_session(self) -> DataSession:
+        if self.session is None:
+            raise RuleError("Nie wczytano danych", "Najpierw otwórz plik CSV.")
+        return self.session
+
+    def apply(self, operation: Callable[[DataSession], int | None]) -> bool:
+        """Run a cleaning operation on the session and refresh every view."""
+
+        def action() -> None:
+            session = self.require_session()
+            operation(session)
+            entry = session.audit_log[-1]
+            log.info("%s (%s): dotknięte rekordy: %d", entry.operation, entry.parameters, entry.affected)
+            self.refresh()
+            self.status.set(f"{self.status_text()} | ostatnio: {entry.operation}, dotknięte rekordy: {entry.affected}")
+
+        return self.run_action(action)
+
+    def inspect(self, question: Callable[[DataSession], str]) -> str | None:
+        """Answer a question about the data without changing it; None after an error."""
+        answers: list[str] = []
+        ok = self.run_action(lambda: answers.append(question(self.require_session())))
+        return answers[0] if ok else None
+
+    def reset(self) -> None:
+        self.apply(lambda session: session.reset())
+
     # --- refreshing ----------------------------------------------------------------
 
     def refresh(self) -> None:
         for view in self.views:
             view.refresh(self.session)
         self.status.set(self.status_text())
+        self.reset_button.state(["!disabled"] if self.session is not None else ["disabled"])
 
     def status_text(self) -> str:
         if self.session is None or self.source is None:

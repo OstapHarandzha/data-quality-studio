@@ -63,3 +63,76 @@ def test_loading_another_file_refreshes_the_views(app):
     assert [row[0] for row in app.profile.columns_table.rows()][0] == "MedInc"
     findings = app.profile.findings.get(0, "end")
     assert any("Tekst w kolumnie liczbowej MedInc" in line for line in findings)
+
+
+def test_range_check_counts_without_changing_data_and_apply_logs_it(app):
+    app.load(SAMPLES / "housing_comma.csv")
+    panel = app.cleaning
+    panel.range_column.set("housing_median_age")
+    panel.range_min.insert(0, "0")
+    panel.range_max.insert(0, "100")
+    panel.check_range()
+    assert "Poza zakresem: 1" in panel.range_info["text"]
+    assert app.session.audit_log == []
+    panel.apply_range()
+    assert app.session.current["housing_median_age"].isna().sum() == 1
+    assert panel.audit_table.rows()[-1][1] == "Reguła zakresu"
+    assert "operacje: 1" in app.status.get()
+
+
+@pytest.mark.parametrize(
+    ("minimum", "message"), [("abc", "nie jest liczbą"), ("", "nie ma żadnej granicy")], ids=["text", "no_bounds"]
+)
+def test_wrong_rule_parameters_show_message(app, errors, minimum, message):
+    app.load(SAMPLES / "housing_comma.csv")
+    app.cleaning.range_column.set("housing_median_age")
+    app.cleaning.range_min.insert(0, minimum)
+    app.cleaning.apply_range()
+    assert message in errors[-1][1]
+    assert app.session.audit_log == []
+
+
+def test_operations_refresh_lists_and_reset_restores_raw_data(app):
+    app.load(SAMPLES / "housing_teacher_format.csv")
+    panel = app.cleaning
+    assert list(panel.text_column["values"]) == ["MedInc", "Population"]
+    panel.text_column.set("MedInc")
+    panel.convert_to_numeric()
+    assert list(panel.text_column["values"]) == ["Population"]
+    assert "MedInc" in panel.outlier_column["values"]
+    panel.drop_duplicates()
+    assert len(app.session.current) == 12
+    app.reset()
+    assert len(app.session.current) == 13
+    assert list(panel.text_column["values"]) == ["MedInc", "Population"]
+    assert panel.audit_table.rows()[-1][1] == "Przywrócenie danych surowych"
+
+
+def test_chart_lists_offer_only_valid_columns(app):
+    app.load(SAMPLES / "housing_comma.csv")
+    chart = app.chart
+    chart.kind.set("Histogram")
+    chart.update_columns()
+    assert "ocean_proximity" not in chart.x_column["values"]
+    assert chart.y_column.instate(["disabled"])
+    assert any("ocean_proximity nie jest liczbowa" in line for line in chart.rejected.get(0, "end"))
+    chart.kind.set("Wykres punktowy")
+    chart.update_columns()
+    assert chart.x_column.get() != chart.y_column.get()
+    chart.check()
+    assert "parametry poprawne" in chart.result["text"]
+
+
+def test_bar_chart_without_category_column_is_blocked_until_ranges_exist(app, errors):
+    app.load(SAMPLES / "housing_teacher_format.csv")
+    chart = app.chart
+    chart.kind.set("Wykres słupkowy")
+    chart.update_columns()
+    assert list(chart.x_column["values"]) == []  # numbers stored as text are not categories
+    assert any("MedInc zawiera liczby zapisane jako tekst" in line for line in chart.rejected.get(0, "end"))
+    app.cleaning.text_column.set("MedInc")
+    app.cleaning.convert_to_numeric()
+    app.cleaning.bin_column.set("MedInc")
+    app.cleaning.bin_count.set(3)
+    app.cleaning.make_bins()
+    assert "MedInc_bin" in chart.x_column["values"]
