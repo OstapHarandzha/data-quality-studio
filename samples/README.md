@@ -13,3 +13,25 @@ Małe, ręcznie przygotowane pliki. Polecenia uruchamiaj z katalogu projektu.
 | `header_only.csv` | sam nagłówek, bez danych | `python -m datastudio.pipeline samples/header_only.csv` | `Błąd: Plik nie zawiera rekordów...`, kod wyjścia 1 |
 
 Wyniki (`cleaned.csv`, `report.txt`, `audit_log.csv`, `charts/`) trafiają do katalogu `output/`.
+
+## Test ręczny GUI
+
+Uruchom `python -m datastudio` i wykonaj kroki po kolei. Część z nich sprawdza też automatycznie
+`tests/test_gui.py`.
+
+| # | Krok | Oczekiwany wynik |
+|---|---|---|
+| 1 | Otwórz `broken_row.csv` | komunikat „Wadliwy wiersz…” ze wskazówką; okno działa dalej |
+| 2 | Otwórz `header_only.csv` | komunikat „Plik nie zawiera rekordów…”; okno działa dalej |
+| 3 | Otwórz `housing_comma.csv` | Podgląd: 14 rekordów; Profil: 1 pełny duplikat, braki w `total_bedrooms` i `ocean_proximity`; pasek stanu z nazwą pliku |
+| 4 | Otwórz `broken_row.csv` jeszcze raz | komunikat błędu; nadal widać dane z `housing_comma.csv` |
+| 5 | Czyszczenie → Reguła zakresu: `housing_median_age`, 0–100, **Sprawdź** | „Poza zakresem: 1 rekordów. Dane nie zostały zmienione.”; ślad zmian pusty |
+| 6 | Minimum = `abc`, **Zastosuj** | komunikat „Minimum nie jest liczbą: abc” ze wskazówką; dane bez zmian |
+| 7 | Minimum = `0`, **Zastosuj** | w śladzie zmian „Reguła zakresu”, dotknięte: 1; pasek stanu: operacje: 1 |
+| 8 | Usuń pełne duplikaty | rekordy 14 → 13; Profil: pełne duplikaty 0 |
+| 9 | Wykres → Histogram | lista osi X bez `ocean_proximity`; w „Kolumny niedostępne” powód odrzucenia; oś Y wyłączona |
+| 10 | Wykres punktowy, **Sprawdź wybór** | różne kolumny na osiach, „parametry poprawne” |
+| 11 | **Przywróć dane surowe** | 14 rekordów; w śladzie zmian „Przywrócenie danych surowych” |
+| 12 | Otwórz `housing_teacher_format.csv` | listy kolumn w zakładkach Czyszczenie i Wykres zmieniają się na nowe kolumny; w „Tekst w kolumnie liczbowej” są `MedInc` i `Population` |
+| 13 | Wykres słupkowy | brak kolumn dla osi X (liczby zapisane jako tekst nie są kategoriami) |
+| 14 | Zamień błędne wpisy na braki w `MedInc`, potem Przedziały: `MedInc`, 3 | w liście osi X wykresu słupkowego pojawia się `MedInc_bin` |

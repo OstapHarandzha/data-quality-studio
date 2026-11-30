@@ -5,9 +5,10 @@ od wczytania pliku CSV przez diagnozę i czyszczenie danych do wizualizacji i ek
 
 Repozytorium (historia zmian): https://github.com/OstapHarandzha/data-quality-studio
 
-> **Status:** Lab 7 – wczytywanie CSV, profil danych, reguły jakości, pipeline czyszczenia
-> uruchamiany z wiersza poleceń oraz wykresy przed/po i analiza korelacji. GUI (Lab 8–9) jest
-> w przygotowaniu.
+> **Status:** Lab 8 – aplikacja okienkowa (Tkinter/ttk): wczytanie CSV, podgląd, profil danych,
+> operacje czyszczenia ze śladem zmian i resetem oraz wybór parametrów wykresu z listami poprawnych
+> kolumn. Pipeline z wiersza poleceń (Lab 6–7) działa bez zmian. Osadzenie wykresu w oknie i zapis
+> wyników z GUI – Lab 9.
 
 ## Wymagania
 
@@ -21,6 +22,30 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
+
+## Uruchomienie – aplikacja okienkowa
+
+```powershell
+python -m datastudio
+```
+
+Opcjonalnie od razu z plikiem: `python -m datastudio california_housing_projekt2.csv`.
+
+| Element | Co robi |
+|---|---|
+| **Otwórz CSV…** | wybór pliku; błędny plik pokazuje komunikat ze wskazówką, a wcześniej wczytane dane zostają |
+| **Przywróć dane surowe** | wraca do danych z pliku bez ponownego wczytywania (operacja trafia do śladu zmian) |
+| zakładka **Podgląd** | pierwsze 200 rekordów aktualnych danych |
+| zakładka **Profil** | rozmiar, typy, braki (liczba i %), pełne duplikaty, unikalne wartości, statystyki opisowe, wykryte problemy |
+| zakładka **Czyszczenie** | duplikaty, tekst w kolumnach liczbowych, braki, reguła zakresu, outliery IQR, przedziały; tabela śladu zmian |
+| zakładka **Wykres** | rodzaj wykresu i kolumny osi X/Y; listy zawierają tylko kolumny pasujące do osi, a odrzucone kolumny są wypisane z powodem |
+| pasek stanu | plik, liczba rekordów (aktualne i surowe), kolumny, liczba operacji, ostatnia operacja |
+
+W regule zakresu i outlierach przycisk **Sprawdź** tylko liczy rekordy (dane się nie zmieniają),
+a **Zastosuj** wykonuje wybrane działanie. Po każdej operacji wszystkie listy i tabele są odświeżane.
+Przykładowa kolejność dla zbioru referencyjnego: usuń duplikaty → zamień błędne wpisy na braki
+(4 kolumny) → reguły zakresu → uzupełnij braki → przedziały np. `HouseAge` (wykres słupkowy/pudełkowy).
+Zdarzenia (wczytanie, operacje, błędy) są zapisywane w `output/datastudio.log`.
 
 ## Uruchomienie – pipeline czyszczenia
 
@@ -125,7 +150,9 @@ python -m pytest
 ```
 
 Testy działają na małych, ręcznie przygotowanych tabelach i plikach z katalogu `samples/`
-(opis plików i oczekiwanych wyników: `samples/README.md`).
+(opis plików i oczekiwanych wyników: `samples/README.md`). `tests/test_gui.py` tworzy ukryte okno
+aplikacji i sprawdza wczytywanie, komunikaty błędów, odświeżanie list, operacje i reset. Ręczna lista
+kontrolna GUI znajduje się w `samples/README.md`.
 
 ## Struktura projektu
 
@@ -138,6 +165,14 @@ datastudio/
   session.py    # sesja: dane surowe, dane aktualne, ślad zmian
   charts.py     # wykresy z parametrów, walidacja kolumn, korelacja, zapis PNG/PDF/SVG
   pipeline.py   # pipeline uruchamiany z wiersza poleceń
+  app_logging.py  # log aplikacji do pliku
+  __main__.py   # start aplikacji: python -m datastudio
+  gui/
+    app.py            # okno główne: sesja, wczytywanie, obsługa błędów, odświeżanie, podgląd, profil
+    cleaning_panel.py # zakładka Czyszczenie i ślad zmian
+    chart_panel.py    # zakładka Wykres: rodzaj i kolumny osi
+    tables.py         # tabela (Treeview) pokazująca DataFrame
+    widgets.py        # wspólne pomocniki: listy wyboru, odczyt liczb
 samples/        # dane testowe
 tests/          # testy pytest
 ```
@@ -146,6 +181,8 @@ tests/          # testy pytest
 
 - Liczby z przecinkiem dziesiętnym (np. `3,14` w pliku ze średnikami) są wczytywane jako tekst.
 - Wykres słupkowy i pudełkowy przyjmują najwyżej 20 kategorii.
+- Podgląd pokazuje 200 pierwszych rekordów (pełne dane są w profilu i w eksporcie).
+- W GUI duplikaty są usuwane tylko jako pełne rekordy (klucz kolumn jest dostępny w kodzie sesji).
 
 ## Źródła i narzędzia
 
