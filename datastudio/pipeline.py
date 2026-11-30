@@ -85,29 +85,9 @@ def parse_chart(text: str) -> ChartSpec:
     return ChartSpec(kind, x or None, y or None)
 
 
-def numeric_view(frame: pd.DataFrame) -> pd.DataFrame:
-    """Copy of `frame` with text entries of numeric columns read as missing values."""
-    for column in cleaning.numeric_text_columns(frame):
-        frame = cleaning.to_numeric(frame, column)
-    return frame
-
-
 def quality_findings(frame: pd.DataFrame, config: PipelineConfig) -> list[str]:
-    """Describe detected problems without changing the data."""
-    lines = []
-    for column in cleaning.numeric_text_columns(frame):
-        mask = cleaning.invalid_number_mask(frame, column)
-        invalid = ", ".join(sorted(set(map(str, frame.loc[mask, column]))))
-        lines.append(f"Tekst w kolumnie liczbowej {column}: {int(mask.sum())} (wartości: {invalid})")
-    numeric = numeric_view(frame)
-    for rule in config.ranges:
-        count = int(cleaning.outside_mask(numeric, rule.column, rule.minimum, rule.maximum).sum())
-        lines.append(f"Zakres {rule.column} [{rule.minimum}, {rule.maximum}]: rekordy poza zakresem: {count}")
-    for column in profile.numeric_columns(numeric):
-        lower, upper = cleaning.iqr_bounds(numeric, column, config.iqr_factor)
-        count = int(cleaning.outside_mask(numeric, column, lower, upper).sum())
-        lines.append(f"Outliery IQR (k={config.iqr_factor}) w {column}: {count}")
-    return lines
+    ranges = [(rule.column, rule.minimum, rule.maximum) for rule in config.ranges]
+    return profile.quality_findings(frame, ranges, config.iqr_factor)
 
 
 def handle_missing(session: DataSession, strategy: str) -> None:
@@ -136,7 +116,7 @@ def clean(session: DataSession, config: PipelineConfig) -> None:
 
 def before_view(session: DataSession, config: PipelineConfig) -> pd.DataFrame:
     """Raw data for the "before" panel of a chart: numbers read as numbers, same ranges as after."""
-    frame = numeric_view(session.raw)
+    frame = profile.numeric_view(session.raw)
     for rule in config.bins:
         edges = cleaning.quantile_edges(session.current, rule.column, rule.bins)
         frame = cleaning.bin_column(frame, rule.column, edges)

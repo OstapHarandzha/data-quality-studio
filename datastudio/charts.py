@@ -118,16 +118,21 @@ def check_role(frame: pd.DataFrame, column: str, role: str) -> None:
     _require_variation(series, column)
 
 
-def columns_for(frame: pd.DataFrame, role: str) -> list[str]:
-    """Columns that can play `role` – used to fill the column lists of a chart."""
-    valid = []
+def rejected_for(frame: pd.DataFrame, role: str) -> dict[str, str]:
+    """Columns that cannot play `role`, each with the reason."""
+    rejected = {}
     for column in frame.columns:
         try:
             check_role(frame, column, role)
-        except ColumnError:
-            continue
-        valid.append(column)
-    return valid
+        except ColumnError as error:
+            rejected[column] = error.message
+    return rejected
+
+
+def columns_for(frame: pd.DataFrame, role: str) -> list[str]:
+    """Columns that can play `role` – used to fill the column lists of a chart."""
+    rejected = rejected_for(frame, role)
+    return [column for column in frame.columns if column not in rejected]
 
 
 def validate(frame: pd.DataFrame, spec: ChartSpec) -> ChartType:
