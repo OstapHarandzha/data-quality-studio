@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from datastudio import cleaning
+from datastudio import cleaning, profile
 from datastudio.errors import RuleError
 from datastudio.session import DataSession
 
@@ -78,6 +78,9 @@ def test_iqr_outlier_is_flagged_and_its_value_is_kept():
     assert session.handle_outliers("x", "flag") == 1  # fences: [-1.5, 8.5]
     assert list(session.current["x_outlier"]) == [False] * 5 + [True]
     assert list(session.current["x"]) == list(session.raw["x"])
+    # the True/False flag column is not taken for a numeric column with text in it
+    assert cleaning.numeric_text_columns(session.current) == []
+    assert not any(line.startswith("Tekst") for line in profile.quality_findings(session.current))
 
 
 def test_reset_restores_raw_data():

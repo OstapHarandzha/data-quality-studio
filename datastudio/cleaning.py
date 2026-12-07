@@ -162,7 +162,7 @@ def invalid_number_mask(frame: pd.DataFrame, column: str) -> pd.Series:
 def is_numeric_text(series: pd.Series) -> bool:
     """A text column whose filled cells are mostly numbers (see NUMERIC_SHARE)."""
     filled = series.dropna()
-    if _is_numeric(series) or filled.empty or isinstance(filled.dtype, pd.CategoricalDtype):
+    if _is_numeric(series) or is_bool_dtype(series) or filled.empty or isinstance(filled.dtype, pd.CategoricalDtype):
         return False
     return bool(pd.to_numeric(filled, errors="coerce").notna().mean() >= NUMERIC_SHARE)
 
