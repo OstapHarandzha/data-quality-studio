@@ -89,3 +89,32 @@ def test_wrong_number_of_ranges_is_rejected(bins):
     session = DataSession(pd.DataFrame({"age": [1.0, 2.0, 3.0]}))
     with pytest.raises(RuleError, match="przedziałów"):
         session.bin_column("age", bins)
+
+
+def make_income_session() -> DataSession:
+    income = ["1.0", "2.0", "3.0", "4.0", "5.0", "6.0", "7.0", "8.0", "9.0", "10.0", "brak", "500.0"]
+    return DataSession(pd.DataFrame({"income": income, "value": list(range(12))}))
+
+
+def test_before_view_uses_the_same_ranges_as_the_current_data():
+    session = make_income_session()
+    session.convert_to_numeric("income")
+    session.handle_out_of_range("income", 0, 100, "remove")
+    session.bin_column("income", 2)
+
+    before = session.before_view()
+
+    assert len(before) == 12 and before["income"].dtype == "float64"  # raw rows, numbers read as numbers
+    pd.testing.assert_index_equal(before["income_bin"].cat.categories, session.current["income_bin"].cat.categories)
+    assert list(before["income_bin"].iloc[:2]) == list(session.current["income_bin"].iloc[:2])
+    assert before["income_bin"].isna().sum() == 2  # "brak" and 500 are outside the edges of the current data
+    assert session.raw["income"].iloc[10] == "brak" and "income_bin" not in session.raw.columns
+
+
+def test_before_view_has_no_ranges_after_reset():
+    session = make_income_session()
+    session.convert_to_numeric("income")
+    session.bin_column("income", 2)
+    session.reset()
+
+    assert "income_bin" not in session.before_view().columns

@@ -115,15 +115,6 @@ def clean(session: DataSession, config: PipelineConfig) -> None:
         session.bin_column(rule.column, rule.bins)
 
 
-def before_view(session: DataSession, config: PipelineConfig) -> pd.DataFrame:
-    """Raw data for the "before" panel of a chart: numbers read as numbers, same ranges as after."""
-    frame = profile.numeric_view(session.raw)
-    for rule in config.bins:
-        edges = cleaning.quantile_edges(session.current, rule.column, rule.bins)
-        frame = cleaning.bin_column(frame, rule.column, edges)
-    return frame
-
-
 def chart_name(index: int, spec: ChartSpec) -> str:
     parts = [f"{index:02d}", spec.kind, spec.x or "", spec.y or ""]
     return re.sub(r"[^\w-]+", "_", "_".join(part for part in parts if part))
@@ -139,7 +130,7 @@ def run(source: Path, output: Path, config: PipelineConfig) -> DataSession:
     findings = quality_findings(session.raw, config)
     clean(session, config)
     # Charts are built before anything is written, so a wrong chart leaves no partial output.
-    before = before_view(session, config) if config.charts else session.raw
+    before = session.before_view()
     figures = [
         (chart_name(index, spec), charts.before_after_chart(before, session.current, spec))
         for index, spec in enumerate(config.charts, start=1)
@@ -173,6 +164,10 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Redirected output (e.g. > log.txt) would use the Windows ANSI code page, which may lack Polish letters.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     args = parse_args(argv)
     try:
         config = PipelineConfig(

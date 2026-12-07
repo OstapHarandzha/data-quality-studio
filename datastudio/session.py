@@ -3,6 +3,8 @@
 `raw` is never modified. Every operation replaces `current` with a new frame and
 appends one AuditEntry with its parameters, time, row counts and the number of
 affected records. Detection methods (count_*) change nothing and log nothing.
+The edges of every range split (bin_column) are kept, so before_view() can show the
+raw data with the same ranges for a before/after chart.
 """
 
 from dataclasses import dataclass, field
@@ -11,7 +13,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from datastudio import cleaning
+from datastudio import cleaning, profile
 from datastudio.errors import RuleError
 from datastudio.loading import load_csv
 
@@ -37,6 +39,7 @@ class DataSession:
     raw: pd.DataFrame
     current: pd.DataFrame = field(init=False)
     audit_log: list[AuditEntry] = field(default_factory=list)
+    bin_edges: dict[str, list[float]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         self.current = self.raw.copy(deep=True)
@@ -96,6 +99,7 @@ class DataSession:
     def bin_column(self, column: str, bins: int) -> int:
         edges = cleaning.quantile_edges(self.current, column, bins)
         result = cleaning.bin_column(self.current, column, edges)
+        self.bin_edges[column] = edges
         edges_text = ", ".join(f"{edge:g}" for edge in edges)
         return self._commit(
             result,
@@ -138,6 +142,19 @@ class DataSession:
 
     def reset(self) -> None:
         self._commit(self.raw.copy(deep=True), "Przywrócenie danych surowych", "", 0)
+
+    def before_view(self) -> pd.DataFrame:
+        """Raw data for the "before" side of a chart, comparable with the current data.
+
+        Numbers stored as text are read as numbers (invalid entries become missing values)
+        and every range column present in the current data is added with the same edges.
+        Raw values outside those edges get no range.
+        """
+        frame = profile.numeric_view(self.raw).copy()
+        for column, edges in self.bin_edges.items():
+            if f"{column}_bin" in self.current.columns and column in frame.columns:
+                frame = cleaning.bin_column(frame, column, edges)
+        return frame
 
     def audit_frame(self) -> pd.DataFrame:
         return pd.DataFrame(self.audit_log, columns=list(AuditEntry.__dataclass_fields__))

@@ -1,3 +1,6 @@
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pandas as pd
@@ -42,3 +45,13 @@ def test_pipeline_handles_teacher_format_with_text_in_numeric_columns(tmp_path):
     converted = audit[audit["operation"] == "Tekst w kolumnie liczbowej"]
     assert list(converted["affected"]) == [1, 1]
     assert (tmp_path / "charts" / "01_bar_MedInc_bin_MedHouseVal.png").exists()
+
+
+def test_redirected_output_with_polish_letters_does_not_crash(tmp_path):
+    # Run as a separate process: only then stdout is a pipe with the Windows ANSI code page.
+    environment = {key: value for key, value in os.environ.items() if key not in ("PYTHONIOENCODING", "PYTHONUTF8")}
+    command = [sys.executable, "-m", "datastudio.pipeline", str(SAMPLES / "housing_comma.csv"), "--output", str(tmp_path)]
+    result = subprocess.run(command, capture_output=True, cwd=SAMPLES.parent, env=environment, timeout=120)
+
+    assert result.returncode == 0, result.stderr.decode("utf-8", errors="replace")
+    assert "Usunięcie duplikatów" in result.stdout.decode("utf-8")
