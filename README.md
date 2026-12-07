@@ -164,6 +164,8 @@ datastudio/
   cleaning.py   # operacje czyszczenia (czyste funkcje)
   session.py    # sesja: dane surowe, dane aktualne, ślad zmian
   charts.py     # wykresy z parametrów, walidacja kolumn, korelacja, zapis PNG/PDF/SVG
+  report.py     # raport zmian: profil przed/po, reguły jakości, operacje
+  export.py     # bezpieczny zapis plików (plik tymczasowy → podmiana), CSV z BOM
   pipeline.py   # pipeline uruchamiany z wiersza poleceń
   app_logging.py  # log aplikacji do pliku
   __main__.py   # start aplikacji: python -m datastudio

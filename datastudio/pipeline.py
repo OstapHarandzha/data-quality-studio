@@ -17,9 +17,10 @@ from pathlib import Path
 
 import pandas as pd
 
-from datastudio import charts, cleaning, profile
+from datastudio import charts, cleaning, export, profile
 from datastudio.charts import ChartSpec
-from datastudio.errors import ColumnError, DataStudioError, RuleError
+from datastudio.errors import DataStudioError, RuleError
+from datastudio.report import build_report
 from datastudio.session import BOUND_ACTIONS, DataSession
 
 MISSING_STRATEGIES = ("median", "mean", "mode", "drop")
@@ -123,42 +124,9 @@ def before_view(session: DataSession, config: PipelineConfig) -> pd.DataFrame:
     return frame
 
 
-def table_section(title: str, frame: pd.DataFrame) -> list[str]:
-    stats = profile.overview(frame)
-    return [
-        f"== {title} ==",
-        f"Rekordy: {stats['rows']}, kolumny: {stats['columns']}, "
-        f"pełne duplikaty: {stats['duplicates']}, brakujące komórki: {stats['missing_cells']}",
-        "",
-        profile.column_profile(frame).to_string(),
-        "",
-        profile.describe_numeric(frame).to_string(),
-        "",
-        "Najsilniejsze korelacje (Pearson):",
-        *correlation_lines(frame),
-        "",
-    ]
-
-
-def correlation_lines(frame: pd.DataFrame) -> list[str]:
-    try:
-        return charts.correlation_summary(frame)
-    except ColumnError as error:
-        return [error.message]
-
-
 def chart_name(index: int, spec: ChartSpec) -> str:
     parts = [f"{index:02d}", spec.kind, spec.x or "", spec.y or ""]
     return re.sub(r"[^\w-]+", "_", "_".join(part for part in parts if part))
-
-
-def build_report(source: Path, session: DataSession, findings: list[str]) -> str:
-    lines = ["RAPORT JAKOŚCI DANYCH", f"Plik: {source.name}", ""]
-    lines += table_section("Przed czyszczeniem", session.raw)
-    lines += ["== Reguły jakości (dane surowe) ==", *findings, ""]
-    lines += ["== Wykonane operacje ==", session.audit_frame().to_string(index=False), ""]
-    lines += table_section("Po czyszczeniu", session.current)
-    return "\n".join(lines)
 
 
 def run(source: Path, output: Path, config: PipelineConfig) -> DataSession:
@@ -176,16 +144,8 @@ def run(source: Path, output: Path, config: PipelineConfig) -> DataSession:
         (chart_name(index, spec), charts.before_after_chart(before, session.current, spec))
         for index, spec in enumerate(config.charts, start=1)
     ]
-    try:
-        output.mkdir(parents=True, exist_ok=True)
-        session.current.to_csv(output / "cleaned.csv", index=False, encoding="utf-8-sig")
-        session.audit_frame().to_csv(output / "audit_log.csv", index=False, encoding="utf-8-sig")
-        (output / "report.txt").write_text(build_report(source, session, findings), encoding="utf-8")
-    except OSError as error:
-        raise DataStudioError(
-            f"Nie można zapisać wyników w {output}: {error}",
-            "Zamknij pliki otwarte w innym programie albo wybierz inny katalog.",
-        ) from error
+    export.save_csv(session.current, output / "cleaned.csv")
+    export.save_report(output, build_report(source, session, findings), session.audit_frame())
     for name, figure in figures:
         for fmt in config.chart_formats:
             charts.save_figure(figure, output / "charts" / f"{name}.{fmt}")

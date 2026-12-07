@@ -15,7 +15,6 @@ embedded in Tkinter or saved to PNG, PDF or SVG. Box plot whiskers use the same
 1.5 * IQR rule as the outlier detection in cleaning.py.
 """
 
-import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -27,7 +26,8 @@ from matplotlib.figure import Figure
 from pandas.api.types import is_float_dtype
 
 from datastudio import cleaning
-from datastudio.errors import ColumnError, DataStudioError, RuleError
+from datastudio.errors import ColumnError, RuleError
+from datastudio.export import safe_write
 
 NUMERIC = "numeric"
 CATEGORY = "category"
@@ -280,24 +280,13 @@ def before_after_chart(before: pd.DataFrame, after: pd.DataFrame, spec: ChartSpe
 
 
 def save_figure(figure: Figure, path: Path) -> Path:
-    """Save to PNG, PDF or SVG (by extension). Writes a temporary file first."""
+    """Save to PNG, PDF or SVG (by extension) through a temporary file."""
     fmt = path.suffix.lower().lstrip(".")
     if fmt not in EXPORT_FORMATS:
         raise RuleError(
             f"Nieobsługiwany format wykresu: {path.suffix or '(brak)'}", "Użyj rozszerzenia .png, .pdf albo .svg."
         )
-    temporary = path.with_name(f"{path.stem}.tmp.{fmt}")
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        figure.savefig(temporary, format=fmt)
-        os.replace(temporary, path)
-    except OSError as error:
-        temporary.unlink(missing_ok=True)
-        raise DataStudioError(
-            f"Nie można zapisać wykresu {path}: {error}",
-            "Zamknij plik otwarty w innym programie albo wybierz inny katalog.",
-        ) from error
-    return path
+    return safe_write(path, lambda target: figure.savefig(target, format=fmt))
 
 
 # --- correlation ----------------------------------------------------------------------
