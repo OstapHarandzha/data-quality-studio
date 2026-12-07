@@ -236,6 +236,11 @@ def draw_bar(ax: Axes, frame: pd.DataFrame, spec: ChartSpec) -> None:
     _rotate_x_labels(ax, 20)
 
 
+COLORBAR_LABEL = "współczynnik r Pearsona"
+
+
+# Cells are not forced to be square: a square matrix shrinks inside a small window while its
+# colorbar keeps the full height and covers the title.
 @chart_type("correlation", "Macierz korelacji", figsize=(8, 6.5))
 def draw_correlation(ax: Axes, frame: pd.DataFrame, spec: ChartSpec) -> None:
     matrix = correlation_matrix(frame)
@@ -248,8 +253,7 @@ def draw_correlation(ax: Axes, frame: pd.DataFrame, spec: ChartSpec) -> None:
         annot=True,
         fmt=".2f",
         annot_kws={"size": 7},
-        square=True,
-        cbar_kws={"label": "współczynnik r Pearsona"},
+        cbar_kws={"label": COLORBAR_LABEL},
         ax=ax,
     )
     ax.set(title="Macierz korelacji (Pearson)", xlabel="", ylabel="")
@@ -283,10 +287,26 @@ def before_after_chart(before: pd.DataFrame, after: pd.DataFrame, spec: ChartSpe
     validate(after, spec)
     width, height = chart.figsize
     figure = new_figure((2 * width, height))
-    for ax, frame, stage in zip(figure.subplots(1, 2), (before, after), ("przed czyszczeniem", "po czyszczeniu")):
+    axes = figure.subplots(1, 2)
+    for ax, frame, stage in zip(axes, (before, after), ("przed czyszczeniem", "po czyszczeniu")):
         chart.draw(ax, frame, spec)
-        ax.set_title(f"{ax.get_title()}\n({stage}, rekordy: {len(frame)})")
+        note = f"({stage}, rekordy: {len(frame)})"
+        if spec.kind == "correlation":  # two matrices close together: short lines, so the titles do not touch
+            note = note.replace(", ", ",\n")
+        ax.set_title(f"{ax.get_title()}\n{note}")
+    if spec.kind == "correlation":
+        _share_colorbar(figure, list(axes))
     return figure
+
+
+def _share_colorbar(figure: Figure, axes: list[Axes]) -> None:
+    """One colorbar for both matrices (the same -1..1 scale), so the matrices get more room."""
+    for ax in axes:
+        ax.collections[0].colorbar.remove()
+    left, right = ([label.get_text() for label in ax.get_yticklabels()] for ax in axes)
+    if left == right:  # same columns: the names on the left are enough
+        axes[1].tick_params(axis="y", labelleft=False)
+    figure.colorbar(axes[0].collections[0], ax=axes, label=COLORBAR_LABEL)
 
 
 def file_stem(spec: ChartSpec) -> str:

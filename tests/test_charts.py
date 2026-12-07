@@ -87,8 +87,12 @@ def test_scatter_with_many_points_gives_a_small_svg(tmp_path):
 def test_titles_of_the_before_after_correlation_fit_inside_the_figure():
     frame = make_frame()
     figure = charts.before_after_chart(frame, frame, ChartSpec("correlation"))
+    figure.set_size_inches(7.2, 5.7)  # the chart area in the window: much narrower than the saved figure
     figure.draw_without_rendering()
     titled = [ax for ax in figure.axes if ax.get_title()]
+    (colorbar,) = [ax for ax in figure.axes if not ax.get_title()]  # one colorbar shared by both matrices
     assert len(titled) == 2
-    for ax in titled:
-        assert ax.title.get_window_extent().y1 <= figure.bbox.y1  # two-line title is not cut off at the top
+    left, right = (ax.title.get_window_extent() for ax in titled)
+    assert max(left.y1, right.y1) <= figure.bbox.y1  # the title is not cut off at the top
+    assert left.x1 < right.x0  # the titles do not touch
+    assert right.x1 < colorbar.get_window_extent().x0  # the colorbar does not cover a title
