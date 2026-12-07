@@ -55,14 +55,17 @@ w katalogu `output/`. Zdarzenia (wczytanie, operacje, zapisy, błędy) są zapis
 
 Zbiór referencyjny od prowadzącej (`california_housing_projekt2.csv`) nie jest w repozytorium –
 skopiuj go do katalogu projektu. Przykład dla tego zbioru (granice zakresów: wartości nie mogą być
-ujemne, współrzędne muszą leżeć w Kalifornii):
+ujemne, współrzędne muszą leżeć w Kalifornii, a `MedInc`, `AveRooms` i `AveOccup` mają górne granice
+wartości możliwych – uzasadnienie w „Regułach czyszczenia”):
 
 ```powershell
-python -m datastudio.pipeline california_housing_projekt2.csv --range MedInc:0: --range HouseAge:0:100 --range AveRooms:0: --range AveBedrms:0: --range Population:0: --range AveOccup:0: --range Latitude:32:42 --range Longitude:-125:-114 --range MedHouseVal:0: --bin HouseAge:5 --bin MedInc:4 --chart bar:HouseAge_bin:MedHouseVal --chart box:MedInc_bin:MedHouseVal --chart histogram:MedInc --chart scatter:MedInc:MedHouseVal --chart correlation --chart-formats png svg
+python -m datastudio.pipeline california_housing_projekt2.csv --range MedInc:0:15.0001 --range HouseAge:0:100 --range AveRooms:0:200 --range AveBedrms:0: --range Population:0: --range AveOccup:0:1500 --range Latitude:32:42 --range Longitude:-125:-114 --range MedHouseVal:0: --bin HouseAge:5 --bin MedInc:4 --chart bar:HouseAge_bin:MedHouseVal --chart box:MedInc_bin:MedHouseVal --chart histogram:MedInc --chart scatter:MedInc:MedHouseVal --chart correlation --chart-formats png svg
 ```
 
 Wynik: 20 840 → 20 640 rekordów (200 pełnych duplikatów), po 6 wpisów tekstowych zamienionych na brak
-w 4 kolumnach, po 10 wartości spoza zakresu w każdej kolumnie, wszystkie braki uzupełnione medianą.
+w 4 kolumnach, po 10 wartości spoza zakresu w każdej kolumnie (w `MedInc`, `AveRooms`, `AveOccup` po 30:
+10 ujemnych + 20 niemożliwie dużych), wszystkie braki uzupełnione medianą. Wyniki tego polecenia
+(z `--output wyniki`) są w repozytorium w katalogu [`wyniki/`](wyniki/README.md) – razem z opisem zmian.
 
 Przykład dla małego pliku testowego:
 
@@ -119,6 +122,12 @@ przedziały.
 - **Wartości nietypowe, ale poprawne:** w zbiorze referencyjnym `MedHouseVal = 5.00001` i `HouseAge = 52`
   to górne ograniczenia z oryginalnego spisu (wartości większe zapisano jako limit), a nie błędy – są
   zostawiane bez zmian.
+- **Wartości niemożliwe:** w `MedInc`, `AveRooms` i `AveOccup` jest po 20 wartości w równych odstępach,
+  zaczynających się od dwukrotności maksimum oryginalnego zbioru (np. dochód 30–58.5 przy limicie spisu
+  15.0001). To błędy, nie outliery, więc obsługuje je reguła zakresu (`MedInc` ≤ 15.0001, `AveRooms` ≤ 200,
+  `AveOccup` ≤ 1500), a nie reguła IQR, która oznaczyłaby też setki prawdziwych obserwacji. Granice leżą
+  ponad największymi prawdziwymi wartościami, więc te zostają. Bez tych reguł korelacja
+  `AveRooms`–`AveBedrms` spada z 0,85 do 0,15, a `MedInc`–`MedHouseVal` z 0,68 do 0,56.
 - **Ślad zmian:** każda operacja zapisuje czas, parametry, liczbę rekordów przed i po oraz liczbę
   rekordów, których dotyczyła. Dane surowe nie są modyfikowane.
 
@@ -181,6 +190,7 @@ datastudio/
     widgets.py        # wspólne pomocniki: listy wyboru, odczyt liczb
     dialogs.py        # okna wyboru plików (w testach zastępowane odpowiedziami)
 samples/        # dane testowe
+wyniki/         # wyniki pipeline dla zbioru referencyjnego: cleaned.csv, raport, ślad zmian, wykresy
 tests/          # testy pytest
 ```
 

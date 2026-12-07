@@ -1,0 +1,118 @@
+RAPORT JAKOŚCI DANYCH
+Plik: california_housing_projekt2.csv
+
+== Przed czyszczeniem ==
+Rekordy: 20840, kolumny: 9, pełne duplikaty: 200, brakujące komórki: 1080
+
+               dtype  missing  missing_pct  unique
+MedInc           str      120         0.58   12884
+HouseAge         str      120         0.58      59
+AveRooms     float64      120         0.58   19279
+AveBedrms    float64      120         0.58   14162
+Population       str      120         0.58    3890
+AveOccup     float64      120         0.58   18738
+Latitude     float64      120         0.58     863
+Longitude    float64      120         0.58     845
+MedHouseVal      str      120         0.58    3844
+
+             count     mean      std     min      25%      50%      75%       max
+AveRooms   20720.0    5.823   13.313   -2.00    4.441    5.231    6.052   553.445
+AveBedrms  20720.0    1.095    0.475   -1.00    1.006    1.049    1.099    34.067
+AveOccup   20720.0    6.604  116.428   -4.00    2.429    2.819    3.282  4849.000
+Latitude   20720.0   35.660    2.503   32.54   33.930   34.260   37.720    95.000
+Longitude  20720.0 -119.418    7.088 -124.35 -121.790 -118.490 -118.000   190.000
+
+Najsilniejsze korelacje (Pearson):
+Latitude – Longitude: r = -0.23 (słaba ujemna)
+AveRooms – AveBedrms: r = +0.15 (słaba dodatnia)
+AveBedrms – Latitude: r = +0.06 (słaba dodatnia)
+AveRooms – Latitude: r = +0.01 (słaba dodatnia)
+AveBedrms – AveOccup: r = +0.00 (słaba dodatnia)
+Uwaga: korelacja mierzy tylko liniową współzmienność dwóch kolumn. Nie oznacza, że jedna wielkość powoduje drugą – obie mogą zależeć od trzeciej, nieuwzględnionej zmiennej albo być zbiegiem okoliczności.
+
+== Reguły jakości (dane surowe) ==
+Tekst w kolumnie liczbowej MedInc: 6 (wartości: --, ?, brak, do sprawdzenia, error, nieznane)
+Tekst w kolumnie liczbowej HouseAge: 6 (wartości: --, ?, brak, do sprawdzenia, error, nieznane)
+Tekst w kolumnie liczbowej Population: 6 (wartości: --, ?, brak, do sprawdzenia, error, nieznane)
+Tekst w kolumnie liczbowej MedHouseVal: 6 (wartości: --, ?, brak, do sprawdzenia, error, nieznane)
+Zakres MedInc [0.0, 15.0001]: rekordy poza zakresem: 30
+Zakres HouseAge [0.0, 100.0]: rekordy poza zakresem: 10
+Zakres AveRooms [0.0, 200.0]: rekordy poza zakresem: 30
+Zakres AveBedrms [0.0, None]: rekordy poza zakresem: 10
+Zakres Population [0.0, None]: rekordy poza zakresem: 10
+Zakres AveOccup [0.0, 1500.0]: rekordy poza zakresem: 30
+Zakres Latitude [32.0, 42.0]: rekordy poza zakresem: 10
+Zakres Longitude [-125.0, -114.0]: rekordy poza zakresem: 10
+Zakres MedHouseVal [0.0, None]: rekordy poza zakresem: 10
+Outliery IQR (k=1.5) w MedInc: 706
+Outliery IQR (k=1.5) w HouseAge: 0
+Outliery IQR (k=1.5) w AveRooms: 542
+Outliery IQR (k=1.5) w AveBedrms: 1439
+Outliery IQR (k=1.5) w Population: 1205
+Outliery IQR (k=1.5) w AveOccup: 747
+Outliery IQR (k=1.5) w Latitude: 10
+Outliery IQR (k=1.5) w Longitude: 10
+Outliery IQR (k=1.5) w MedHouseVal: 1086
+
+== Wykonane operacje ==
+               time                  operation                                                                                   parameters  rows_before  rows_after  affected
+2026-12-07T20:15:10       Usunięcie duplikatów                                                                         klucz: pełne rekordy        20840       20640       200
+2026-12-07T20:15:10 Tekst w kolumnie liczbowej            kolumna: MedInc, zamienione na brak: --, ?, brak, do sprawdzenia, error, nieznane        20640       20640         6
+2026-12-07T20:15:10 Tekst w kolumnie liczbowej          kolumna: HouseAge, zamienione na brak: --, ?, brak, do sprawdzenia, error, nieznane        20640       20640         6
+2026-12-07T20:15:10 Tekst w kolumnie liczbowej        kolumna: Population, zamienione na brak: --, ?, brak, do sprawdzenia, error, nieznane        20640       20640         6
+2026-12-07T20:15:10 Tekst w kolumnie liczbowej       kolumna: MedHouseVal, zamienione na brak: --, ?, brak, do sprawdzenia, error, nieznane        20640       20640         6
+2026-12-07T20:15:10             Reguła zakresu                                    kolumna: MedInc, zakres: [0, 15.0001], działanie: missing        20640       20640        30
+2026-12-07T20:15:10             Reguła zakresu                                      kolumna: HouseAge, zakres: [0, 100], działanie: missing        20640       20640        10
+2026-12-07T20:15:10             Reguła zakresu                                      kolumna: AveRooms, zakres: [0, 200], działanie: missing        20640       20640        30
+2026-12-07T20:15:10             Reguła zakresu                                    kolumna: AveBedrms, zakres: [0, brak], działanie: missing        20640       20640        10
+2026-12-07T20:15:10             Reguła zakresu                                   kolumna: Population, zakres: [0, brak], działanie: missing        20640       20640        10
+2026-12-07T20:15:10             Reguła zakresu                                     kolumna: AveOccup, zakres: [0, 1500], działanie: missing        20640       20640        30
+2026-12-07T20:15:10             Reguła zakresu                                      kolumna: Latitude, zakres: [32, 42], działanie: missing        20640       20640        10
+2026-12-07T20:15:10             Reguła zakresu                                 kolumna: Longitude, zakres: [-125, -114], działanie: missing        20640       20640        10
+2026-12-07T20:15:10             Reguła zakresu                                  kolumna: MedHouseVal, zakres: [0, brak], działanie: missing        20640       20640        10
+2026-12-07T20:15:10        Uzupełnienie braków                                          kolumna: MedInc, strategia: median, wartość: 3.5348        20640       20640       156
+2026-12-07T20:15:10        Uzupełnienie braków                                            kolumna: HouseAge, strategia: median, wartość: 29        20640       20640       136
+2026-12-07T20:15:10        Uzupełnienie braków                                       kolumna: AveRooms, strategia: median, wartość: 5.22934        20640       20640       150
+2026-12-07T20:15:10        Uzupełnienie braków                                      kolumna: AveBedrms, strategia: median, wartość: 1.04878        20640       20640       130
+2026-12-07T20:15:10        Uzupełnienie braków                                        kolumna: Population, strategia: median, wartość: 1166        20640       20640       136
+2026-12-07T20:15:10        Uzupełnienie braków                                       kolumna: AveOccup, strategia: median, wartość: 2.81802        20640       20640       150
+2026-12-07T20:15:10        Uzupełnienie braków                                         kolumna: Latitude, strategia: median, wartość: 34.26        20640       20640       130
+2026-12-07T20:15:10        Uzupełnienie braków                                      kolumna: Longitude, strategia: median, wartość: -118.49        20640       20640       130
+2026-12-07T20:15:10        Uzupełnienie braków                                      kolumna: MedHouseVal, strategia: median, wartość: 1.797        20640       20640       136
+2026-12-07T20:15:10      Podział na przedziały                kolumna: HouseAge, nowa kolumna: HouseAge_bin, granice: 1, 17, 25, 33, 40, 52        20640       20640     20640
+2026-12-07T20:15:10      Podział na przedziały kolumna: MedInc, nowa kolumna: MedInc_bin, granice: 0.4999, 2.56868, 3.5348, 4.7333, 15.0001        20640       20640     20640
+
+== Po czyszczeniu ==
+Rekordy: 20640, kolumny: 11, pełne duplikaty: 0, brakujące komórki: 0
+
+                 dtype  missing  missing_pct  unique
+MedInc         float64        0          0.0   12858
+HouseAge       float64        0          0.0      52
+AveRooms       float64        0          0.0   19259
+AveBedrms      float64        0          0.0   14161
+Population     float64        0          0.0    3883
+AveOccup       float64        0          0.0   18718
+Latitude       float64        0          0.0     862
+Longitude      float64        0          0.0     844
+MedHouseVal    float64        0          0.0    3837
+HouseAge_bin  category        0          0.0       5
+MedInc_bin    category        0          0.0       4
+
+               count      mean       std      min      25%       50%       75%        max
+MedInc       20640.0     3.866     1.890    0.500    2.569     3.535     4.733     15.000
+HouseAge     20640.0    28.635    12.546    1.000   18.000    29.000    37.000     52.000
+AveRooms     20640.0     5.428     2.471    0.846    4.446     5.229     6.043    141.909
+AveBedrms    20640.0     1.096     0.473    0.333    1.006     1.049     1.099     34.067
+Population   20640.0  1424.180  1129.327    3.000  790.000  1166.000  1721.000  35682.000
+AveOccup     20640.0     3.070    10.386    0.692    2.433     2.818     3.277   1243.333
+Latitude     20640.0    35.625     2.132   32.540   33.940    34.260    37.710     41.950
+Longitude    20640.0  -119.562     2.000 -124.350 -121.790  -118.490  -118.010   -114.310
+MedHouseVal  20640.0     2.067     1.150    0.150    1.201     1.797     2.640      5.000
+
+Najsilniejsze korelacje (Pearson):
+Latitude – Longitude: r = -0.92 (silna ujemna)
+AveRooms – AveBedrms: r = +0.85 (silna dodatnia)
+MedInc – MedHouseVal: r = +0.68 (umiarkowana dodatnia)
+MedInc – AveRooms: r = +0.32 (umiarkowana dodatnia)
+HouseAge – Population: r = -0.29 (słaba ujemna)
+Uwaga: korelacja mierzy tylko liniową współzmienność dwóch kolumn. Nie oznacza, że jedna wielkość powoduje drugą – obie mogą zależeć od trzeciej, nieuwzględnionej zmiennej albo być zbiegiem okoliczności.

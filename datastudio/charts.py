@@ -204,7 +204,9 @@ def draw_histogram(ax: Axes, frame: pd.DataFrame, spec: ChartSpec) -> None:
 @chart_type("scatter", "Wykres punktowy", x=Slot(NUMERIC), y=Slot(NUMERIC))
 def draw_scatter(ax: Axes, frame: pd.DataFrame, spec: ChartSpec) -> None:
     data = _complete(frame, [spec.x, spec.y])
-    sns.scatterplot(data=data, x=spec.x, y=spec.y, s=14, alpha=0.5, edgecolor=None, ax=ax)
+    # Points are stored as an image inside PDF/SVG (axes and text stay vector): 20 000 vector
+    # points would make an SVG of several MB.
+    sns.scatterplot(data=data, x=spec.x, y=spec.y, s=14, alpha=0.5, edgecolor=None, rasterized=True, ax=ax)
     ax.set(title=f"{spec.y} względem {spec.x}", xlabel=spec.x, ylabel=spec.y)
 
 

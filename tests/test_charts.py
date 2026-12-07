@@ -72,3 +72,13 @@ def test_bar_chart_keeps_the_order_of_ranges():
     figure = charts.build_chart(frame, ChartSpec("bar", x="value_bin"))
     labels = [label.get_text() for label in figure.axes[0].get_xticklabels()]
     assert labels == ["2–9", "9–10", "10–12"]  # numeric order, not text order ("10–12" first)
+
+
+def test_scatter_with_many_points_gives_a_small_svg(tmp_path):
+    frame = pd.DataFrame({"x": range(20_000), "y": [value % 97 for value in range(20_000)]})
+    figure = charts.build_chart(frame, ChartSpec("scatter", x="x", y="y"))
+    path = charts.save_figure(figure, tmp_path / "scatter.svg")
+    assert path.stat().st_size < 500_000  # points as one image; as vector shapes this is about 7 MB
+    svg = path.read_text(encoding="utf-8")
+    assert "<image" in svg  # the points
+    assert "#DejaVuSans-" in svg  # labels stay vector text
