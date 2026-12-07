@@ -5,10 +5,11 @@ od wczytania pliku CSV przez diagnozę i czyszczenie danych do wizualizacji i ek
 
 Repozytorium (historia zmian): https://github.com/OstapHarandzha/data-quality-studio
 
-> **Status:** Lab 8 – aplikacja okienkowa (Tkinter/ttk): wczytanie CSV, podgląd, profil danych,
-> operacje czyszczenia ze śladem zmian i resetem oraz wybór parametrów wykresu z listami poprawnych
-> kolumn. Pipeline z wiersza poleceń (Lab 6–7) działa bez zmian. Osadzenie wykresu w oknie i zapis
-> wyników z GUI – Lab 9.
+> **Status:** wersja końcowa (Lab 9). Aplikacja okienkowa prowadzi od wczytania CSV przez profil
+> i czyszczenie ze śladem zmian i resetem do wykresu w oknie (także przed/po) i zapisu oczyszczonego
+> CSV, raportu zmian oraz wykresów PNG/PDF/SVG. Te same operacje wykonuje bez okna pipeline z wiersza
+> poleceń. Wyniki dla zbioru referencyjnego: [`wyniki/`](wyniki/README.md); raport testów:
+> [`TESTY.md`](TESTY.md).
 
 ## Wymagania
 
@@ -46,7 +47,9 @@ Opcjonalnie od razu z plikiem: `python -m datastudio california_housing_projekt2
 W regule zakresu i outlierach przycisk **Sprawdź** tylko liczy rekordy (dane się nie zmieniają),
 a **Zastosuj** wykonuje wybrane działanie. Po każdej operacji wszystkie listy i tabele są odświeżane.
 Przykładowa kolejność dla zbioru referencyjnego: usuń duplikaty → zamień błędne wpisy na braki
-(4 kolumny) → reguły zakresu → uzupełnij braki → przedziały np. `HouseAge` (wykres słupkowy/pudełkowy).
+(4 kolumny) → reguły zakresu (granice jak w poleceniu pipeline poniżej) → uzupełnij braki → przedziały
+np. `HouseAge` (wykres słupkowy/pudełkowy) → **Rysuj** (z opcją „Przed i po czyszczeniu”) →
+**Zapisz wykres…**, **Zapisz CSV…**, **Zapisz raport…**.
 Zapis odbywa się przez plik tymczasowy, więc nieudany zapis (np. plik otwarty w Excelu) nie psuje
 istniejącego pliku – aplikacja pokazuje komunikat ze wskazówką i działa dalej. Okna zapisu otwierają się
 w katalogu `output/`. Zdarzenia (wczytanie, operacje, zapisy, błędy) są zapisywane w `output/datastudio.log`.
@@ -162,10 +165,12 @@ z wielkością obszaru spisowego, a nie dlatego, że jedna wpływa na drugą.
 python -m pytest
 ```
 
-Testy działają na małych, ręcznie przygotowanych tabelach i plikach z katalogu `samples/`
-(opis plików i oczekiwanych wyników: `samples/README.md`). `tests/test_gui.py` tworzy ukryte okno
-aplikacji i sprawdza wczytywanie, komunikaty błędów, odświeżanie list, operacje i reset. Ręczna lista
-kontrolna GUI znajduje się w `samples/README.md`.
+63 testy (ok. 20 s). Działają na małych, ręcznie przygotowanych tabelach i plikach z katalogu
+`samples/` (opis plików i oczekiwanych wyników: `samples/README.md`). `tests/test_gui.py` tworzy ukryte
+okno aplikacji i sprawdza wczytywanie, komunikaty błędów, odświeżanie list, operacje, reset, wykres
+w oknie i zapis plików (okna wyboru plików są zastępowane odpowiedziami). Ręczna lista kontrolna GUI
+(24 kroki, także prawdziwe okna zapisu) znajduje się w `samples/README.md`. Raport testów z macierzą
+testów z instrukcji i listą obsłużonych błędów: [`TESTY.md`](TESTY.md).
 
 ## Struktura projektu
 
@@ -200,11 +205,29 @@ tests/          # testy pytest
 - Wykres słupkowy i pudełkowy przyjmują najwyżej 20 kategorii.
 - Podgląd pokazuje 200 pierwszych rekordów (pełne dane są w profilu i w eksporcie).
 - W GUI duplikaty są usuwane tylko jako pełne rekordy (klucz kolumn jest dostępny w kodzie sesji).
+- Raport zapisany z GUI w sekcji „Reguły jakości” pokazuje problemy wykryte automatycznie (tekst
+  w kolumnach liczbowych, outliery IQR); reguły zakresu użyte w GUI są w sekcji „Wykonane operacje”.
+- Wykres zapisany z GUI ma rozmiar, jaki ma w oknie (PNG w rozdzielczości ekranu); większy wykres daje
+  powiększenie okna przed zapisem albo pipeline (stały rozmiar).
+- Na wykresie punktowym w PDF/SVG punkty są obrazem (osie i opisy pozostają wektorowe), żeby plik
+  z 20 tys. punktów nie zajmował kilku MB.
+
+## Historia pracy
+
+Każdy etap to kilka osobnych commitów, w większości z prefiksem `Lab N:` (`git log --oneline`):
+
+| Etap | Zakres |
+|---|---|
+| Lab 6 | wczytywanie CSV, profil danych, operacje czyszczenia ze śladem zmian, pipeline z raportem przed/po |
+| Lab 7 | cztery typy wykresów i korelacja, walidacja kolumn, wykresy przed/po |
+| Lab 8 | okno Tkinter/ttk: wczytywanie, podgląd, profil, czyszczenie, reset, wybór parametrów wykresu; obsługa tekstu w kolumnach liczbowych i przedziałów dla zbioru referencyjnego |
+| Lab 9 | bezpieczny zapis plików, wykres osadzony w oknie, zapis CSV/raportu/wykresu z GUI, wyniki dla zbioru referencyjnego, raport testów |
 
 ## Źródła i narzędzia
 
 - Dokumentacja pandas: https://pandas.pydata.org/docs/
 - Dokumentacja Matplotlib: https://matplotlib.org/stable/
+- Osadzanie wykresu w Tkinter (FigureCanvasTkAgg): https://matplotlib.org/stable/gallery/user_interfaces/embedding_in_tk_sgskip.html
 - Samouczek Seaborn: https://seaborn.pydata.org/tutorial.html
 - Narzędzia AI: przy pisaniu kodu, testów i dokumentacji korzystałem z asystenta Claude (Anthropic).
 

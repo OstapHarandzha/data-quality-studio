@@ -40,6 +40,32 @@ def test_missing_values_are_filled_only_in_the_chosen_column(column, strategy, e
     pd.testing.assert_frame_equal(session.current[others], session.raw[others])
 
 
+def test_rows_with_missing_values_are_removed_and_counted():
+    session = make_session()
+    assert session.drop_missing() == 2  # one missing age, one missing city
+    assert list(session.current["id"]) == [1, 2, 2, 5]
+    entry = session.audit_log[-1]
+    assert (entry.rows_before, entry.rows_after, entry.affected) == (6, 4, 2)
+
+
+@pytest.mark.parametrize(
+    ("action", "expected_age"),
+    [
+        ("missing", [10.0, 20.0, 20.0, None, 30.0, None]),
+        ("clip", [10.0, 20.0, 20.0, None, 30.0, 100.0]),
+        ("remove", [10.0, 20.0, 20.0, None, 30.0]),
+    ],
+    ids=["missing", "clip", "remove"],
+)
+def test_range_action_changes_only_the_value_outside_the_range(action, expected_age):
+    session = make_session()
+    assert session.handle_out_of_range("age", 0, 100, action) == 1
+    actual = session.current["age"].reset_index(drop=True)
+    pd.testing.assert_series_equal(actual, pd.Series(expected_age, dtype=float, name="age"))
+    kept = session.current.index
+    pd.testing.assert_frame_equal(session.current[["id", "city"]], session.raw.loc[kept, ["id", "city"]])
+
+
 def test_range_rule_is_detected_without_changing_data():
     session = make_session()
     assert session.count_out_of_range("age", 0, 100) == 1
