@@ -223,13 +223,19 @@ Każdy etap to kilka osobnych commitów, w większości z prefiksem `Lab N:` (`g
 | Lab 8 | okno Tkinter/ttk: wczytywanie, podgląd, profil, czyszczenie, reset, wybór parametrów wykresu; obsługa tekstu w kolumnach liczbowych i przedziałów dla zbioru referencyjnego |
 | Lab 9 | bezpieczny zapis plików, wykres osadzony w oknie, zapis CSV/raportu/wykresu z GUI, wyniki dla zbioru referencyjnego, raport testów |
 
-## Źródła i narzędzia
+## Źródła, biblioteki i narzędzia AI
 
-- Dokumentacja pandas: https://pandas.pydata.org/docs/
-- Dokumentacja Matplotlib: https://matplotlib.org/stable/
-- Osadzanie wykresu w Tkinter (FigureCanvasTkAgg): https://matplotlib.org/stable/gallery/user_interfaces/embedding_in_tk_sgskip.html
-- Samouczek Seaborn: https://seaborn.pydata.org/tutorial.html
-- Narzędzia AI: przy pisaniu kodu, testów i dokumentacji korzystałem z asystenta Claude (Anthropic).
+- Biblioteka standardowa Pythona (pathlib, argparse, logging, dataclasses, os, re, tkinter/ttk)
+- pandas (https://pandas.pydata.org/docs/) – wczytywanie CSV, profil i czyszczenie danych
+- Matplotlib (https://matplotlib.org/stable/) – wykresy, zapis PNG/PDF/SVG, osadzanie w Tkinter
+  (FigureCanvasTkAgg: https://matplotlib.org/stable/gallery/user_interfaces/embedding_in_tk_sgskip.html)
+- seaborn (https://seaborn.pydata.org/tutorial.html) – histogram, wykres punktowy, pudełkowy, słupkowy
+  i mapa korelacji
+- pytest (https://docs.pytest.org/) – testy automatyczne
+- Wzorzec sesji (dane surowe i aktualne, ślad zmian) oraz funkcji zwracających Figure – na podstawie
+  kodu inspiracyjnego z instrukcji projektu
+- Narzędzia AI: Claude (Anthropic) – szkice wybranych funkcji (następnie poprawione i przetestowane),
+  wyjaśnienia działania bibliotek (pandas, Matplotlib, tkinter), pomoc przy testach i dokumentacji.
 
 ## Autor
 
