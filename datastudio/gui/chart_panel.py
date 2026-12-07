@@ -10,7 +10,8 @@ stays on screen.
 with the raw data from session.before_view()) and embeds it with
 FigureCanvasTkAgg. The previous canvas widget is destroyed first, so only one
 chart exists at a time. When the data changes (operation, reset, new file) the
-chart is removed, because it would no longer match the data.
+chart is removed, because it would no longer match the data. "Zapisz wykres…"
+saves the chart on screen to PNG, PDF or SVG (chosen by the file extension).
 """
 
 import tkinter as tk
@@ -21,6 +22,7 @@ from matplotlib.figure import Figure
 
 from datastudio import charts
 from datastudio.charts import ChartSpec, Slot
+from datastudio.gui.dialogs import CHART_TYPES
 from datastudio.gui.widgets import NONE_CHOICE, Controller, set_choices
 from datastudio.session import DataSession
 
@@ -51,6 +53,7 @@ class ChartPanel(ttk.Frame):
         self.controller = controller
         self.session: DataSession | None = None
         self.canvas: FigureCanvasTkAgg | None = None
+        self.chart_name = ""  # file name proposed when saving the chart on screen
         self.before_after = tk.BooleanVar(value=False)
 
         side = ttk.Frame(self, width=330)
@@ -77,6 +80,8 @@ class ChartPanel(ttk.Frame):
         buttons.grid(row=7, column=0, columnspan=2, sticky="w", pady=(6, 0))
         ttk.Button(buttons, text="Sprawdź wybór", command=self.check).pack(side="left")
         ttk.Button(buttons, text="Rysuj", command=self.draw).pack(side="left", padx=6)
+        self.save_button = ttk.Button(buttons, text="Zapisz wykres…", command=self.save_chart, state="disabled")
+        self.save_button.pack(side="left")
         self.result = ttk.Label(form, text="", wraplength=300)
         self.result.grid(row=8, column=0, columnspan=2, sticky="w", pady=(6, 0))
 
@@ -145,10 +150,12 @@ class ChartPanel(ttk.Frame):
     def draw(self) -> None:
         """Build the chart from the selected parameters and show it; an invalid choice shows a message."""
         figures: list[Figure] = []
+        names: list[str] = []
 
         def question(session: DataSession) -> str:
             spec = self.spec()
             figures.append(make_figure(session, spec, self.before_after.get()))
+            names.append(charts.file_stem(spec) + ("_przed_po" if self.before_after.get() else ""))
             stage = "przed i po czyszczeniu" if self.before_after.get() else "aktualne dane"
             return f"Narysowano: {self.describe(spec)}, {stage}."
 
@@ -157,6 +164,7 @@ class ChartPanel(ttk.Frame):
             self.result["text"] = "Wykres nie został narysowany – popraw parametry."
             return
         self.show_figure(figures[0])
+        self.chart_name = names[0]
         self.result["text"] = message
 
     def show_figure(self, figure: Figure) -> None:
@@ -168,15 +176,27 @@ class ChartPanel(ttk.Frame):
         self.placeholder.pack_forget()
         widget.pack(fill="both", expand=True)
         self.canvas.draw()
+        self.save_button.state(["!disabled"])
 
     def remove_chart(self, message: str) -> None:
         """Destroy the current chart (if any) and show `message` in its place."""
         if self.canvas is not None:
             self.canvas.get_tk_widget().destroy()
             self.canvas = None
+            self.save_button.state(["disabled"])
         self.placeholder["text"] = message
         if not self.placeholder.winfo_manager():
             self.placeholder.pack(expand=True)
+
+    def save_chart(self) -> bool:
+        """Save the chart on screen; the extension chosen in the dialog decides the format."""
+        figure = self.figure
+        if figure is None:
+            return False
+        path = self.controller.dialogs.save_path("Zapisz wykres", f"{self.chart_name}.png", CHART_TYPES)
+        if path is None:
+            return False
+        return self.controller.save("wykres", lambda: charts.save_figure(figure, path))
 
     @property
     def figure(self) -> Figure | None:

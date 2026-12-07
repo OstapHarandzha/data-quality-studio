@@ -1,10 +1,12 @@
 """Small helpers shared by the panels: the controller interface, choice lists, input parsing."""
 
 from collections.abc import Callable
+from pathlib import Path
 from tkinter import ttk
 from typing import Protocol
 
 from datastudio.errors import RuleError
+from datastudio.gui.dialogs import Dialogs
 from datastudio.session import DataSession
 
 NONE_CHOICE = "(brak)"
@@ -13,12 +15,18 @@ NONE_CHOICE = "(brak)"
 class Controller(Protocol):
     """What a panel may ask the main window to do."""
 
+    dialogs: Dialogs
+
     def apply(self, operation: Callable[[DataSession], int | None]) -> bool:
         """Change the data through the session, then refresh every view."""
         ...
 
     def inspect(self, question: Callable[[DataSession], str]) -> str | None:
         """Compute a message from the session without changing it (None after an error)."""
+        ...
+
+    def save(self, what: str, write: Callable[[], Path | list[Path]]) -> bool:
+        """Save files through `write`; show the result in the status bar or the error as a message."""
         ...
 
 

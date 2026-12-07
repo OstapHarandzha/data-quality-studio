@@ -5,22 +5,27 @@ current DataSession and the path of the loaded file. Every user action runs
 through `run_action`, so an expected error (DataStudioError) is shown as a
 message with a hint and an unexpected one is logged – the window never closes.
 After loading a file or changing the data, `refresh` passes the session to every
-view, so column lists and tables always match the current data.
+view, so column lists and tables always match the current data. Saving (cleaned
+CSV, report with audit log, chart) also runs through `run_action`, so a failed
+write shows a message and the data stays as it was; file dialogs come from a
+Dialogs object (dialogs.py), which tests replace.
 """
 
 import logging
 import tkinter as tk
 from collections.abc import Callable
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+from tkinter import messagebox, ttk
 from typing import Protocol
 
-from datastudio import profile
+from datastudio import export, profile
 from datastudio.app_logging import LOGGER_NAME
 from datastudio.errors import DataStudioError, RuleError
 from datastudio.gui.chart_panel import ChartPanel
 from datastudio.gui.cleaning_panel import CleaningPanel
+from datastudio.gui.dialogs import CSV_TYPES, Dialogs, TkDialogs
 from datastudio.gui.tables import DataTable
+from datastudio.report import build_report
 from datastudio.session import DataSession
 
 PREVIEW_ROWS = 200
@@ -118,9 +123,12 @@ class ProfileView(ttk.Frame):
 
 
 class DataStudioApp:
-    def __init__(self, root: tk.Tk | tk.Toplevel, show_error: ErrorReporter = show_error_box) -> None:
+    def __init__(
+        self, root: tk.Tk | tk.Toplevel, show_error: ErrorReporter = show_error_box, dialogs: Dialogs | None = None
+    ) -> None:
         self.root = root
         self.show_error = show_error
+        self.dialogs: Dialogs = dialogs or TkDialogs(root)
         self.session: DataSession | None = None
         self.source: Path | None = None
         self.status = tk.StringVar(value="Wczytaj plik CSV, aby rozpocząć.")
@@ -134,6 +142,13 @@ class DataStudioApp:
         ttk.Button(toolbar, text="Otwórz CSV…", command=self.open_file).pack(side="left")
         self.reset_button = ttk.Button(toolbar, text="Przywróć dane surowe", command=self.reset, state="disabled")
         self.reset_button.pack(side="left", padx=6)
+        ttk.Separator(toolbar, orient="vertical").pack(side="left", fill="y", padx=6)
+        self.save_csv_button = ttk.Button(toolbar, text="Zapisz CSV…", command=self.save_csv, state="disabled")
+        self.save_csv_button.pack(side="left")
+        self.save_report_button = ttk.Button(
+            toolbar, text="Zapisz raport…", command=self.save_report, state="disabled"
+        )
+        self.save_report_button.pack(side="left", padx=6)
 
         self.notebook = ttk.Notebook(root)
         self.notebook.pack(fill="both", expand=True, padx=6, pady=6)
@@ -166,13 +181,9 @@ class DataStudioApp:
         return True
 
     def open_file(self) -> None:
-        name = filedialog.askopenfilename(
-            parent=self.root,
-            title="Wybierz plik CSV",
-            filetypes=[("Pliki CSV", "*.csv"), ("Pliki tekstowe", "*.txt"), ("Wszystkie pliki", "*.*")],
-        )
-        if name:
-            self.load(Path(name))
+        path = self.dialogs.open_path("Wybierz plik CSV", CSV_TYPES)
+        if path is not None:
+            self.load(path)
 
     def load(self, path: Path) -> bool:
         """Load `path` into a new session. On error the previous data stays loaded."""
@@ -212,13 +223,58 @@ class DataStudioApp:
     def reset(self) -> None:
         self.apply(lambda session: session.reset())
 
+    # --- saving --------------------------------------------------------------------
+
+    def save(self, what: str, write: Callable[[], Path | list[Path]]) -> bool:
+        """Run `write` (which saves files) and report the saved paths in the status bar."""
+        saved: list[Path] = []
+
+        def action() -> None:
+            result = write()
+            saved.extend(result if isinstance(result, list) else [result])
+
+        if not self.run_action(action):
+            return False
+        log.info("Zapisano %s: %s", what, ", ".join(map(str, saved)))
+        names = ", ".join(path.name for path in saved)
+        self.status.set(f"{self.status_text()} | zapisano {what}: {names} (folder: {saved[0].parent})")
+        return True
+
+    def save_csv(self) -> bool:
+        """Save the current (cleaned) data; the file can be loaded again."""
+        session = self.session
+        if session is None:
+            return False
+        path = self.dialogs.save_path("Zapisz oczyszczone dane", "cleaned.csv", CSV_TYPES)
+        if path is None:
+            return False
+        return self.save("dane", lambda: export.save_csv(session.current, path))
+
+    def save_report(self) -> bool:
+        """Save report.txt (profile before/after, findings, operations) and audit_log.csv to a folder."""
+        session, source = self.session, self.source
+        if session is None or source is None:
+            return False
+        folder = self.dialogs.folder("Wybierz folder na raport i ślad zmian")
+        if folder is None:
+            return False
+        existing = [name for name in (export.REPORT_NAME, export.AUDIT_NAME) if (folder / name).exists()]
+        question = f"W folderze {folder} są już pliki: {', '.join(existing)}.\nZastąpić je?"
+        if existing and not self.dialogs.confirm("Pliki już istnieją", question):
+            return False
+        findings = profile.quality_findings(session.raw)
+        return self.save(
+            "raport", lambda: export.save_report(folder, build_report(source, session, findings), session.audit_frame())
+        )
+
     # --- refreshing ----------------------------------------------------------------
 
     def refresh(self) -> None:
         for view in self.views:
             view.refresh(self.session)
         self.status.set(self.status_text())
-        self.reset_button.state(["!disabled"] if self.session is not None else ["disabled"])
+        for button in (self.reset_button, self.save_csv_button, self.save_report_button):
+            button.state(["!disabled"] if self.session is not None else ["disabled"])
 
     def status_text(self) -> str:
         if self.session is None or self.source is None:

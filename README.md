@@ -35,17 +35,21 @@ Opcjonalnie od razu z plikiem: `python -m datastudio california_housing_projekt2
 |---|---|
 | **Otwórz CSV…** | wybór pliku; błędny plik pokazuje komunikat ze wskazówką, a wcześniej wczytane dane zostają |
 | **Przywróć dane surowe** | wraca do danych z pliku bez ponownego wczytywania (operacja trafia do śladu zmian) |
+| **Zapisz CSV…** | zapis aktualnych (oczyszczonych) danych do CSV (UTF-8 z BOM – plik otwiera się w Excelu i można go ponownie wczytać) |
+| **Zapisz raport…** | zapis `report.txt` (profil przed/po, wykryte problemy, operacje) i `audit_log.csv` (ślad zmian) do wybranego folderu; przed zastąpieniem istniejących plików aplikacja pyta o zgodę |
 | zakładka **Podgląd** | pierwsze 200 rekordów aktualnych danych |
 | zakładka **Profil** | rozmiar, typy, braki (liczba i %), pełne duplikaty, unikalne wartości, statystyki opisowe, wykryte problemy |
 | zakładka **Czyszczenie** | duplikaty, tekst w kolumnach liczbowych, braki, reguła zakresu, outliery IQR, przedziały; tabela śladu zmian |
-| zakładka **Wykres** | rodzaj wykresu i kolumny osi X/Y; listy zawierają tylko kolumny pasujące do osi, a odrzucone kolumny są wypisane z powodem. **Rysuj** pokazuje wykres w oknie (opcja „Przed i po czyszczeniu” – dane surowe i aktualne obok siebie); niepoprawny wybór jest blokowany z komunikatem. Po zmianie danych wykres znika, bo nie pasowałby do danych – trzeba go narysować ponownie |
+| zakładka **Wykres** | rodzaj wykresu i kolumny osi X/Y; listy zawierają tylko kolumny pasujące do osi, a odrzucone kolumny są wypisane z powodem. **Rysuj** pokazuje wykres w oknie (opcja „Przed i po czyszczeniu” – dane surowe i aktualne obok siebie); niepoprawny wybór jest blokowany z komunikatem. **Zapisz wykres…** zapisuje wykres z okna do PNG, PDF albo SVG (format według rozszerzenia pliku). Po zmianie danych wykres znika, bo nie pasowałby do danych – trzeba go narysować ponownie |
 | pasek stanu | plik, liczba rekordów (aktualne i surowe), kolumny, liczba operacji, ostatnia operacja |
 
 W regule zakresu i outlierach przycisk **Sprawdź** tylko liczy rekordy (dane się nie zmieniają),
 a **Zastosuj** wykonuje wybrane działanie. Po każdej operacji wszystkie listy i tabele są odświeżane.
 Przykładowa kolejność dla zbioru referencyjnego: usuń duplikaty → zamień błędne wpisy na braki
 (4 kolumny) → reguły zakresu → uzupełnij braki → przedziały np. `HouseAge` (wykres słupkowy/pudełkowy).
-Zdarzenia (wczytanie, operacje, błędy) są zapisywane w `output/datastudio.log`.
+Zapis odbywa się przez plik tymczasowy, więc nieudany zapis (np. plik otwarty w Excelu) nie psuje
+istniejącego pliku – aplikacja pokazuje komunikat ze wskazówką i działa dalej. Okna zapisu otwierają się
+w katalogu `output/`. Zdarzenia (wczytanie, operacje, zapisy, błędy) są zapisywane w `output/datastudio.log`.
 
 ## Uruchomienie – pipeline czyszczenia
 
@@ -172,9 +176,10 @@ datastudio/
   gui/
     app.py            # okno główne: sesja, wczytywanie, obsługa błędów, odświeżanie, podgląd, profil
     cleaning_panel.py # zakładka Czyszczenie i ślad zmian
-    chart_panel.py    # zakładka Wykres: rodzaj i kolumny osi
+    chart_panel.py    # zakładka Wykres: parametry, wykres w oknie, zapis wykresu
     tables.py         # tabela (Treeview) pokazująca DataFrame
     widgets.py        # wspólne pomocniki: listy wyboru, odczyt liczb
+    dialogs.py        # okna wyboru plików (w testach zastępowane odpowiedziami)
 samples/        # dane testowe
 tests/          # testy pytest
 ```

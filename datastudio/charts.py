@@ -15,6 +15,7 @@ embedded in Tkinter or saved to PNG, PDF or SVG. Box plot whiskers use the same
 1.5 * IQR rule as the outlier detection in cleaning.py.
 """
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -277,6 +278,12 @@ def before_after_chart(before: pd.DataFrame, after: pd.DataFrame, spec: ChartSpe
         ax.set_title(f"{ax.get_title()}\n({stage}, rekordy: {len(frame)})")
     figure.tight_layout()
     return figure
+
+
+def file_stem(spec: ChartSpec) -> str:
+    """A file name (without extension) describing the chart, e.g. scatter_MedInc_MedHouseVal."""
+    parts = [spec.kind, spec.x or "", spec.y or ""]
+    return re.sub(r"[^\w-]+", "_", "_".join(part for part in parts if part))
 
 
 def save_figure(figure: Figure, path: Path) -> Path:

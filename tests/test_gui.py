@@ -10,9 +10,39 @@ from datastudio.gui.app import PREVIEW_ROWS, DataStudioApp
 SAMPLES = Path(__file__).parent.parent / "samples"
 
 
+class FakeDialogs:
+    """Answers the file dialogs instead of the user; records what was asked."""
+
+    def __init__(self) -> None:
+        self.path: Path | None = None  # answer of open_path / save_path / folder; None = Cancel
+        self.answer = True  # answer of confirm
+        self.asked: list[str] = []
+
+    def open_path(self, title, types):
+        self.asked.append(title)
+        return self.path
+
+    def save_path(self, title, initial_name, types):
+        self.asked.append(f"{title}: {initial_name}")
+        return self.path
+
+    def folder(self, title):
+        self.asked.append(title)
+        return self.path
+
+    def confirm(self, title, text):
+        self.asked.append(text)
+        return self.answer
+
+
 @pytest.fixture
 def errors() -> list[tuple[str, str]]:
     return []
+
+
+@pytest.fixture
+def dialogs() -> FakeDialogs:
+    return FakeDialogs()
 
 
 @pytest.fixture(scope="session")
@@ -28,10 +58,10 @@ def root():
 
 
 @pytest.fixture
-def app(root, errors):
+def app(root, errors, dialogs):
     window = tk.Toplevel(root)
     window.withdraw()
-    yield DataStudioApp(window, show_error=lambda title, text: errors.append((title, text)))
+    yield DataStudioApp(window, show_error=lambda title, text: errors.append((title, text)), dialogs=dialogs)
     window.destroy()
 
 
@@ -216,3 +246,69 @@ def test_chart_is_removed_when_the_data_changes(app):
     app.cleaning.drop_duplicates()
     assert panel.figure is None and canvases(panel) == []
     assert "Dane zmieniły się" in panel.placeholder["text"]
+
+
+def test_saved_csv_loads_again_in_the_window(app, dialogs, tmp_path):
+    assert app.save_csv_button.instate(["disabled"])  # nothing to save before loading
+    app.load(SAMPLES / "housing_comma.csv")
+    app.cleaning.drop_duplicates()
+    dialogs.path = tmp_path / "cleaned.csv"
+
+    assert app.save_csv()
+    assert "zapisano dane: cleaned.csv" in app.status.get()
+    assert app.load(dialogs.path)  # the export opens like any other CSV
+    assert len(app.session.current) == 13 and app.source == dialogs.path
+
+
+def test_report_contains_the_operations_and_asks_before_replacing(app, dialogs, tmp_path):
+    app.load(SAMPLES / "housing_comma.csv")
+    app.cleaning.drop_duplicates()
+    dialogs.path = tmp_path
+
+    assert app.save_report()
+    report = (tmp_path / "report.txt").read_text(encoding="utf-8")
+    assert "Plik: housing_comma.csv" in report and "Usunięcie duplikatów" in report
+    assert (tmp_path / "audit_log.csv").exists()
+
+    dialogs.answer = False  # the user does not want to replace the files
+    (tmp_path / "report.txt").write_text("poprzedni raport", encoding="utf-8")
+    assert not app.save_report()
+    assert "report.txt, audit_log.csv" in dialogs.asked[-1]
+    assert (tmp_path / "report.txt").read_text(encoding="utf-8") == "poprzedni raport"
+
+
+@pytest.mark.parametrize(
+    ("extension", "magic"), [("png", b"\x89PNG"), ("pdf", b"%PDF"), ("svg", b"<?xml")], ids=["png", "pdf", "svg"]
+)
+def test_chart_on_screen_is_saved_in_the_chosen_format(app, dialogs, tmp_path, extension, magic):
+    app.load(SAMPLES / "housing_comma.csv")
+    panel = app.chart
+    assert panel.save_button.instate(["disabled"])  # no chart yet
+    choose_chart(panel, "Wykres punktowy", "median_income", "median_house_value")
+    panel.draw()
+    dialogs.path = tmp_path / f"wykres.{extension}"
+
+    assert panel.save_chart()
+    assert dialogs.asked[-1] == "Zapisz wykres: scatter_median_income_median_house_value.png"
+    assert dialogs.path.read_bytes().startswith(magic)
+    assert panel.figure is not None  # the chart stays on screen
+
+
+def test_failed_save_shows_message_and_window_keeps_working(app, dialogs, errors, tmp_path):
+    app.load(SAMPLES / "housing_comma.csv")
+    dialogs.path = tmp_path / "cleaned.csv"
+    dialogs.path.mkdir()  # a folder in place of the file cannot be replaced
+
+    assert not app.save_csv()
+    title, text = errors[-1]
+    assert title == "Błąd" and "Nie można zapisać pliku" in text and "inny katalog" in text
+    assert "zapisano" not in app.status.get()
+    app.cleaning.drop_duplicates()  # the window still works
+    assert len(app.session.current) == 13
+
+
+def test_cancelled_dialog_saves_nothing(app, dialogs, errors, tmp_path):
+    app.load(SAMPLES / "housing_comma.csv")
+    dialogs.path = None
+    assert not app.save_csv() and not app.save_report()
+    assert errors == [] and list(tmp_path.iterdir()) == []

@@ -10,7 +10,6 @@ columns are named explicitly.
 """
 
 import argparse
-import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -116,8 +115,7 @@ def clean(session: DataSession, config: PipelineConfig) -> None:
 
 
 def chart_name(index: int, spec: ChartSpec) -> str:
-    parts = [f"{index:02d}", spec.kind, spec.x or "", spec.y or ""]
-    return re.sub(r"[^\w-]+", "_", "_".join(part for part in parts if part))
+    return f"{index:02d}_{charts.file_stem(spec)}"
 
 
 def run(source: Path, output: Path, config: PipelineConfig) -> DataSession:
