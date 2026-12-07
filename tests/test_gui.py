@@ -136,3 +136,83 @@ def test_bar_chart_without_category_column_is_blocked_until_ranges_exist(app, er
     app.cleaning.bin_count.set(3)
     app.cleaning.make_bins()
     assert "MedInc_bin" in chart.x_column["values"]
+
+
+def canvases(panel) -> list[tk.Canvas]:
+    return [widget for widget in panel.chart_area.winfo_children() if isinstance(widget, tk.Canvas)]
+
+
+def choose_chart(panel, kind: str, x: str | None = None, y: str | None = None) -> None:
+    panel.kind.set(kind)
+    panel.update_columns()
+    if x is not None:
+        panel.x_column.set(x)
+    if y is not None:
+        panel.y_column.set(y)
+
+
+def test_drawing_again_replaces_the_previous_chart(app):
+    app.load(SAMPLES / "housing_comma.csv")
+    panel = app.chart
+    choose_chart(panel, "Histogram", "median_income")
+    panel.draw()
+    first = panel.figure
+    assert first.axes[0].get_xlabel() == "median_income"
+    assert "Narysowano: Histogram (X=median_income)" in panel.result["text"]
+
+    choose_chart(panel, "Wykres punktowy", "median_income", "median_house_value")
+    panel.draw()
+    assert len(canvases(panel)) == 1
+    assert panel.figure is not first
+    assert panel.figure.axes[0].get_ylabel() == "median_house_value"
+
+
+def test_invalid_chart_is_blocked_with_message_and_previous_chart_stays(app, errors):
+    app.load(SAMPLES / "housing_comma.csv")
+    panel = app.chart
+    choose_chart(panel, "Histogram", "median_income")
+    panel.draw()
+    shown = panel.figure
+
+    choose_chart(panel, "Histogram", "ocean_proximity")  # text column forced past the list
+    panel.draw()
+    assert "ocean_proximity" in errors[-1][1] and "liczbowa" in errors[-1][1]
+    assert panel.figure is shown and len(canvases(panel)) == 1
+    assert "nie został narysowany" in panel.result["text"]
+
+
+def test_constant_column_is_not_offered_and_blocks_the_chart(app, errors):
+    app.load(SAMPLES / "housing_comma.csv")
+    app.apply(lambda session: session.handle_out_of_range("median_income", 5, 5, "clip"))  # every value is 5
+    panel = app.chart
+    choose_chart(panel, "Histogram")
+    assert "median_income" not in panel.x_column["values"]
+    assert any("median_income jest stała" in line for line in panel.rejected.get(0, "end"))
+
+    panel.x_column.set("median_income")  # forced past the list
+    panel.draw()
+    assert "median_income jest stała" in errors[-1][1]
+    assert "wartości się różnią" in errors[-1][1]  # the hint says what to do
+    assert panel.figure is None
+
+
+def test_before_after_chart_shows_raw_and_current_data_side_by_side(app):
+    app.load(SAMPLES / "housing_comma.csv")
+    app.cleaning.drop_duplicates()
+    panel = app.chart
+    choose_chart(panel, "Histogram", "median_income")
+    panel.before_after.set(True)
+    panel.draw()
+    titles = [ax.get_title() for ax in panel.figure.axes]
+    assert "przed czyszczeniem, rekordy: 14" in titles[0]
+    assert "po czyszczeniu, rekordy: 13" in titles[1]
+
+
+def test_chart_is_removed_when_the_data_changes(app):
+    app.load(SAMPLES / "housing_comma.csv")
+    panel = app.chart
+    choose_chart(panel, "Histogram", "median_income")
+    panel.draw()
+    app.cleaning.drop_duplicates()
+    assert panel.figure is None and canvases(panel) == []
+    assert "Dane zmieniły się" in panel.placeholder["text"]

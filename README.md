@@ -38,7 +38,7 @@ Opcjonalnie od razu z plikiem: `python -m datastudio california_housing_projekt2
 | zakładka **Podgląd** | pierwsze 200 rekordów aktualnych danych |
 | zakładka **Profil** | rozmiar, typy, braki (liczba i %), pełne duplikaty, unikalne wartości, statystyki opisowe, wykryte problemy |
 | zakładka **Czyszczenie** | duplikaty, tekst w kolumnach liczbowych, braki, reguła zakresu, outliery IQR, przedziały; tabela śladu zmian |
-| zakładka **Wykres** | rodzaj wykresu i kolumny osi X/Y; listy zawierają tylko kolumny pasujące do osi, a odrzucone kolumny są wypisane z powodem |
+| zakładka **Wykres** | rodzaj wykresu i kolumny osi X/Y; listy zawierają tylko kolumny pasujące do osi, a odrzucone kolumny są wypisane z powodem. **Rysuj** pokazuje wykres w oknie (opcja „Przed i po czyszczeniu” – dane surowe i aktualne obok siebie); niepoprawny wybór jest blokowany z komunikatem. Po zmianie danych wykres znika, bo nie pasowałby do danych – trzeba go narysować ponownie |
 | pasek stanu | plik, liczba rekordów (aktualne i surowe), kolumny, liczba operacji, ostatnia operacja |
 
 W regule zakresu i outlierach przycisk **Sprawdź** tylko liczy rekordy (dane się nie zmieniają),
