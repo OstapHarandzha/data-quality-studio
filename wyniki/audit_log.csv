@@ -1,26 +1,26 @@
 ﻿time,operation,parameters,rows_before,rows_after,affected
-2026-12-07T20:15:10,Usunięcie duplikatów,klucz: pełne rekordy,20840,20640,200
-2026-12-07T20:15:10,Tekst w kolumnie liczbowej,"kolumna: MedInc, zamienione na brak: --, ?, brak, do sprawdzenia, error, nieznane",20640,20640,6
-2026-12-07T20:15:10,Tekst w kolumnie liczbowej,"kolumna: HouseAge, zamienione na brak: --, ?, brak, do sprawdzenia, error, nieznane",20640,20640,6
-2026-12-07T20:15:10,Tekst w kolumnie liczbowej,"kolumna: Population, zamienione na brak: --, ?, brak, do sprawdzenia, error, nieznane",20640,20640,6
-2026-12-07T20:15:10,Tekst w kolumnie liczbowej,"kolumna: MedHouseVal, zamienione na brak: --, ?, brak, do sprawdzenia, error, nieznane",20640,20640,6
-2026-12-07T20:15:10,Reguła zakresu,"kolumna: MedInc, zakres: [0, 15.0001], działanie: missing",20640,20640,30
-2026-12-07T20:15:10,Reguła zakresu,"kolumna: HouseAge, zakres: [0, 100], działanie: missing",20640,20640,10
-2026-12-07T20:15:10,Reguła zakresu,"kolumna: AveRooms, zakres: [0, 200], działanie: missing",20640,20640,30
-2026-12-07T20:15:10,Reguła zakresu,"kolumna: AveBedrms, zakres: [0, brak], działanie: missing",20640,20640,10
-2026-12-07T20:15:10,Reguła zakresu,"kolumna: Population, zakres: [0, brak], działanie: missing",20640,20640,10
-2026-12-07T20:15:10,Reguła zakresu,"kolumna: AveOccup, zakres: [0, 1500], działanie: missing",20640,20640,30
-2026-12-07T20:15:10,Reguła zakresu,"kolumna: Latitude, zakres: [32, 42], działanie: missing",20640,20640,10
-2026-12-07T20:15:10,Reguła zakresu,"kolumna: Longitude, zakres: [-125, -114], działanie: missing",20640,20640,10
-2026-12-07T20:15:10,Reguła zakresu,"kolumna: MedHouseVal, zakres: [0, brak], działanie: missing",20640,20640,10
-2026-12-07T20:15:10,Uzupełnienie braków,"kolumna: MedInc, strategia: median, wartość: 3.5348",20640,20640,156
-2026-12-07T20:15:10,Uzupełnienie braków,"kolumna: HouseAge, strategia: median, wartość: 29",20640,20640,136
-2026-12-07T20:15:10,Uzupełnienie braków,"kolumna: AveRooms, strategia: median, wartość: 5.22934",20640,20640,150
-2026-12-07T20:15:10,Uzupełnienie braków,"kolumna: AveBedrms, strategia: median, wartość: 1.04878",20640,20640,130
-2026-12-07T20:15:10,Uzupełnienie braków,"kolumna: Population, strategia: median, wartość: 1166",20640,20640,136
-2026-12-07T20:15:10,Uzupełnienie braków,"kolumna: AveOccup, strategia: median, wartość: 2.81802",20640,20640,150
-2026-12-07T20:15:10,Uzupełnienie braków,"kolumna: Latitude, strategia: median, wartość: 34.26",20640,20640,130
-2026-12-07T20:15:10,Uzupełnienie braków,"kolumna: Longitude, strategia: median, wartość: -118.49",20640,20640,130
-2026-12-07T20:15:10,Uzupełnienie braków,"kolumna: MedHouseVal, strategia: median, wartość: 1.797",20640,20640,136
-2026-12-07T20:15:10,Podział na przedziały,"kolumna: HouseAge, nowa kolumna: HouseAge_bin, granice: 1, 17, 25, 33, 40, 52",20640,20640,20640
-2026-12-07T20:15:10,Podział na przedziały,"kolumna: MedInc, nowa kolumna: MedInc_bin, granice: 0.4999, 2.56868, 3.5348, 4.7333, 15.0001",20640,20640,20640
+2026-12-07T20:34:31,Usunięcie duplikatów,klucz: pełne rekordy,20840,20640,200
+2026-12-07T20:34:31,Tekst w kolumnie liczbowej,"kolumna: MedInc, zamienione na brak: --, ?, brak, do sprawdzenia, error, nieznane",20640,20640,6
+2026-12-07T20:34:31,Tekst w kolumnie liczbowej,"kolumna: HouseAge, zamienione na brak: --, ?, brak, do sprawdzenia, error, nieznane",20640,20640,6
+2026-12-07T20:34:31,Tekst w kolumnie liczbowej,"kolumna: Population, zamienione na brak: --, ?, brak, do sprawdzenia, error, nieznane",20640,20640,6
+2026-12-07T20:34:31,Tekst w kolumnie liczbowej,"kolumna: MedHouseVal, zamienione na brak: --, ?, brak, do sprawdzenia, error, nieznane",20640,20640,6
+2026-12-07T20:34:31,Reguła zakresu,"kolumna: MedInc, zakres: [0, 15.0001], działanie: missing",20640,20640,30
+2026-12-07T20:34:31,Reguła zakresu,"kolumna: HouseAge, zakres: [0, 100], działanie: missing",20640,20640,10
+2026-12-07T20:34:31,Reguła zakresu,"kolumna: AveRooms, zakres: [0, 200], działanie: missing",20640,20640,30
+2026-12-07T20:34:31,Reguła zakresu,"kolumna: AveBedrms, zakres: [0, brak], działanie: missing",20640,20640,10
+2026-12-07T20:34:31,Reguła zakresu,"kolumna: Population, zakres: [0, brak], działanie: missing",20640,20640,10
+2026-12-07T20:34:31,Reguła zakresu,"kolumna: AveOccup, zakres: [0, 1500], działanie: missing",20640,20640,30
+2026-12-07T20:34:31,Reguła zakresu,"kolumna: Latitude, zakres: [32, 42], działanie: missing",20640,20640,10
+2026-12-07T20:34:31,Reguła zakresu,"kolumna: Longitude, zakres: [-125, -114], działanie: missing",20640,20640,10
+2026-12-07T20:34:31,Reguła zakresu,"kolumna: MedHouseVal, zakres: [0, brak], działanie: missing",20640,20640,10
+2026-12-07T20:34:31,Uzupełnienie braków,"kolumna: MedInc, strategia: median, wartość: 3.5348",20640,20640,156
+2026-12-07T20:34:31,Uzupełnienie braków,"kolumna: HouseAge, strategia: median, wartość: 29",20640,20640,136
+2026-12-07T20:34:31,Uzupełnienie braków,"kolumna: AveRooms, strategia: median, wartość: 5.22934",20640,20640,150
+2026-12-07T20:34:31,Uzupełnienie braków,"kolumna: AveBedrms, strategia: median, wartość: 1.04878",20640,20640,130
+2026-12-07T20:34:31,Uzupełnienie braków,"kolumna: Population, strategia: median, wartość: 1166",20640,20640,136
+2026-12-07T20:34:31,Uzupełnienie braków,"kolumna: AveOccup, strategia: median, wartość: 2.81802",20640,20640,150
+2026-12-07T20:34:31,Uzupełnienie braków,"kolumna: Latitude, strategia: median, wartość: 34.26",20640,20640,130
+2026-12-07T20:34:31,Uzupełnienie braków,"kolumna: Longitude, strategia: median, wartość: -118.49",20640,20640,130
+2026-12-07T20:34:31,Uzupełnienie braków,"kolumna: MedHouseVal, strategia: median, wartość: 1.797",20640,20640,136
+2026-12-07T20:34:31,Podział na przedziały,"kolumna: HouseAge, nowa kolumna: HouseAge_bin, granice: 1, 17, 25, 33, 40, 52",20640,20640,20640
+2026-12-07T20:34:31,Podział na przedziały,"kolumna: MedInc, nowa kolumna: MedInc_bin, granice: 0.4999, 2.56868, 3.5348, 4.7333, 15.0001",20640,20640,20640

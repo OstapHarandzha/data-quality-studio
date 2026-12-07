@@ -165,7 +165,7 @@ z wielkością obszaru spisowego, a nie dlatego, że jedna wpływa na drugą.
 python -m pytest
 ```
 
-63 testy (ok. 20 s). Działają na małych, ręcznie przygotowanych tabelach i plikach z katalogu
+64 testy (ok. 20 s). Działają na małych, ręcznie przygotowanych tabelach i plikach z katalogu
 `samples/` (opis plików i oczekiwanych wyników: `samples/README.md`). `tests/test_gui.py` tworzy ukryte
 okno aplikacji i sprawdza wczytywanie, komunikaty błędów, odświeżanie list, operacje, reset, wykres
 w oknie i zapis plików (okna wyboru plików są zastępowane odpowiedziami). Ręczna lista kontrolna GUI

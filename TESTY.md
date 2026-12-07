@@ -8,7 +8,7 @@
 python -m pytest
 ```
 
-Wynik: **63 testy zaliczone** (ok. 20 s). Testy działają na małych, ręcznie przygotowanych tabelach
+Wynik: **64 testy zaliczone** (ok. 20 s). Testy działają na małych, ręcznie przygotowanych tabelach
 i plikach z `samples/` (opis plików i oczekiwanych wyników: [`samples/README.md`](samples/README.md)),
 a nie na dużym zbiorze referencyjnym.
 
@@ -17,7 +17,7 @@ a nie na dużym zbiorze referencyjnym.
 | `tests/test_loading.py` | 3 | separator „,” i „;”, wadliwy wiersz |
 | `tests/test_profile.py` | 1 | rozmiar, duplikaty, braki (liczba i %), unikalne wartości |
 | `tests/test_session.py` | 16 | duplikaty, strategie braków, reguła zakresu i jej działania, outliery IQR, tekst w kolumnie liczbowej, przedziały, reset, dane „przed” do wykresu |
-| `tests/test_charts.py` | 12 | tytuły i opisy osi czterech wykresów, blokowanie złych kolumn, listy kolumn, korelacja, zapis PNG/PDF/SVG |
+| `tests/test_charts.py` | 13 | tytuły i opisy osi czterech wykresów, tytuły mieszczą się na wykresie, blokowanie złych kolumn, listy kolumn, korelacja, zapis PNG/PDF/SVG |
 | `tests/test_export.py` | 4 | ponowny odczyt CSV, raport i ślad zmian, nieudany zapis |
 | `tests/test_pipeline.py` | 4 | pipeline z wiersza poleceń: `cleaned.csv`, ślad zmian, wykresy, układ zbioru referencyjnego, polskie litery w przekierowanym wyjściu |
 | `tests/test_gui.py` | 23 | okno (ukryte, okna plików zastąpione odpowiedziami): wczytywanie i błędy, odświeżanie list, operacje i reset, wykres w oknie, zapis CSV/raportu/wykresu, błąd zapisu |

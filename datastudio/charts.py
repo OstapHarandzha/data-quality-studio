@@ -260,12 +260,20 @@ def draw_correlation(ax: Axes, frame: pd.DataFrame, spec: ChartSpec) -> None:
 # --- building figures -----------------------------------------------------------------
 
 
+def new_figure(size: tuple[float, float]) -> Figure:
+    """An empty figure whose titles, labels and colorbars are fitted on every draw (also after resizing).
+
+    Constrained layout handles the square heatmap with its colorbar; tight_layout cannot
+    move an axes with a fixed aspect, so a two-line title would be cut off at the top.
+    """
+    return Figure(figsize=size, dpi=100, layout="constrained")
+
+
 def build_chart(frame: pd.DataFrame, spec: ChartSpec) -> Figure:
     """Validate the request and draw one chart."""
     chart = validate(frame, spec)
-    figure = Figure(figsize=chart.figsize, dpi=100)
+    figure = new_figure(chart.figsize)
     chart.draw(figure.add_subplot(), frame, spec)
-    figure.tight_layout()
     return figure
 
 
@@ -274,11 +282,10 @@ def before_after_chart(before: pd.DataFrame, after: pd.DataFrame, spec: ChartSpe
     chart = validate(before, spec)
     validate(after, spec)
     width, height = chart.figsize
-    figure = Figure(figsize=(2 * width, height), dpi=100)
+    figure = new_figure((2 * width, height))
     for ax, frame, stage in zip(figure.subplots(1, 2), (before, after), ("przed czyszczeniem", "po czyszczeniu")):
         chart.draw(ax, frame, spec)
         ax.set_title(f"{ax.get_title()}\n({stage}, rekordy: {len(frame)})")
-    figure.tight_layout()
     return figure
 
 

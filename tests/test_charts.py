@@ -82,3 +82,13 @@ def test_scatter_with_many_points_gives_a_small_svg(tmp_path):
     svg = path.read_text(encoding="utf-8")
     assert "<image" in svg  # the points
     assert "#DejaVuSans-" in svg  # labels stay vector text
+
+
+def test_titles_of_the_before_after_correlation_fit_inside_the_figure():
+    frame = make_frame()
+    figure = charts.before_after_chart(frame, frame, ChartSpec("correlation"))
+    figure.draw_without_rendering()
+    titled = [ax for ax in figure.axes if ax.get_title()]
+    assert len(titled) == 2
+    for ax in titled:
+        assert ax.title.get_window_extent().y1 <= figure.bbox.y1  # two-line title is not cut off at the top

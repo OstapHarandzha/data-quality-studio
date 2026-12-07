@@ -169,7 +169,6 @@ class ChartPanel(ttk.Frame):
 
     def show_figure(self, figure: Figure) -> None:
         self.remove_chart(NO_CHART)
-        figure.set_layout_engine("tight")  # labels fit again whenever the window is resized
         self.canvas = FigureCanvasTkAgg(figure, master=self.chart_area)
         widget = self.canvas.get_tk_widget()
         widget.configure(width=1, height=1)  # take the space of the chart area instead of the figure size
